@@ -1,0 +1,24 @@
+{
+  "city": "Delhi (Fallback Snapshot)",
+  "lat": 28.6139,
+  "lon": 77.209,
+  "aqiUS": 268,
+  "pm25": 218.0,
+  "pm10": 245.0,
+  "no2": 112.0,
+  "ozone": 38.0,
+  "timestamp": "2026-11-27T15:00:00.000Z",
+  "localTime": "2026-11-27T20:30",
+  "timezone": "Asia/Kolkata",
+  "hourly": [
+    { "time": "2026-11-27T06:00", "hourLabel": "06:00", "aqiUS": 285, "pm25": 235 },
+    { "time": "2026-11-27T08:00", "hourLabel": "08:00", "aqiUS": 295, "pm25": 244 },
+    { "time": "2026-11-27T10:00", "hourLabel": "10:00", "aqiUS": 245, "pm25": 195 },
+    { "time": "2026-11-27T12:00", "hourLabel": "12:00", "aqiUS": 198, "pm25": 148 },
+    { "time": "2026-11-27T14:00", "hourLabel": "14:00", "aqiUS": 189, "pm25": 139 },
+    { "time": "2026-11-27T16:00", "hourLabel": "16:00", "aqiUS": 228, "pm25": 178 },
+    { "time": "2026-11-27T18:00", "hourLabel": "18:00", "aqiUS": 274, "pm25": 224 },
+    { "time": "2026-11-27T20:00", "hourLabel": "20:00", "aqiUS": 312, "pm25": 262 },
+    { "time": "2026-11-27T22:00", "hourLabel": "22:00", "aqiUS": 328, "pm25": 278 }
+  ]
+}
