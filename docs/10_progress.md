@@ -1,4 +1,4 @@
-# 10 — Progress Log (Phase 9–10; update after every milestone/task)
+# 10 — Progress Log (Phase 9–11; update after every milestone/task)
 
 ## Current state
 - [x] Phase 0–8 planning complete (docs/01–09 written)
@@ -6,7 +6,7 @@
 - [x] M2 MVP core (Tasks #5–#9)
 - [x] M3 polish (Tasks #10–#12)
 - [x] Phase 10 evaluation & skeptical-judge top-3 fixes (Task #13)
-- [ ] Phase 11 packaging: README, demo video, submission docs (Task #14)
+- [x] Phase 11 packaging: README, demo video, submission docs (Task #14)
 - [ ] Phase 12 final QA gate: fresh-clone + checklist (Task #15)
 
 ## Log
@@ -20,4 +20,7 @@ Done: Built 60-sec `ProfileForm` (localStorage + Demo Family preset); determinis
 Done: Built grounded `/api/chat` + `PlanChat` with safety & anti-folk-remedy guardrails, starter chips, and citations; expandable "How we calculate" formula drawers; loading/error/labeled fallback states; WCAG focus/contrast polish; neighborhood `CommunityBoard` + WhatsApp share summary. | Blocked: None | Next: Phase 10 live evaluation.
 
 ### 2026-11-27 23:28 — Task #13 (Phase 10 Evaluation & Skeptical-Judge Hardening)
-Done: Found and fixed top 3 real weaknesses via live browser & API testing — (1) switched to compact 1-shot 4-field JSON + deterministic hydration cutting local CPU latency from >25 s timeout to **6.13 s median** with **20/20 (100%) live LLM schema validity**, (2) optimized `computeWindows()` & hourly chart by instantaneous PM2.5 (`14:00–16:00` at 65.1 µg/m³ vs morning inversion 232.6 µg/m³), (3) hardened chat prompt & guardrails raising strict manual rubric score from **6/10 → 8/10** (`10/10` automated) and added `src/app/icon.svg` (**0 console errors**). Filled `docs/11_evaluation.md` with all real measured metrics; verified 22/22 Vitest tests, 0 secrets in git, and 418/418 transitive packages GPL-free. | Blocked: None | Next: Phase 11 (demo video capture + README + submission docs).
+Done: Fixed top 3 weaknesses — compact 1-shot 4-field JSON + deterministic hydration (**6.13 s** median latency, **20/20** live LLM JSON validity, **0** fallbacks/retries), instantaneous hourly PM2.5 window selection (`14:00–16:00` at 65.1 µg/m³), evidence-anchored chat guardrails (**8/10** strict manual / **10/10** automated groundedness), and `src/app/icon.svg` (**0** console errors). Filled `docs/11_evaluation.md`; verified 22/22 tests, 0 secrets, 418/418 GPL-free packages. | Blocked: None | Next: Phase 11 packaging.
+
+### 2026-11-27 23:35 — Task #14 (Phase 11 Packaging)
+Done: Captured 5 live Chromium Playwright screenshots of the final production build (`demo/frames/`), rendered narrated H.264 MP4 backup demo (`/demo/smogwise-demo.mp4`) aligned to `docs/09_demo_script.md`, and finalized `README.md`, `submission/PROJECT_DESCRIPTION.md` (150 & 500 words), `submission/PITCH_DECK_OUTLINE.md`, `submission/QA_PREP.md`, and `submission/IMPACT_AND_ETHICS.md` using only sourced claims and measured results. | Blocked: None | Next: Phase 12 fresh-clone test & final QA gate (`docs/12_submission_checklist.md`).

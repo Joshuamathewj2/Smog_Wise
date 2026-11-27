@@ -136,7 +136,7 @@ def synthesize_wav(text: str, out_wav: Path):
         "Add-Type -AssemblyName System.Speech; "
         "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
         "try { $s.SelectVoice('Microsoft Zira Desktop') } catch {}; "
-        "$s.Rate = 1; "
+        "$s.Rate = 2; "
         f"$s.SetOutputToWaveFile('{str(out_wav)}'); "
         f"$s.Speak('{escaped}'); "
         "$s.Dispose()"
@@ -217,7 +217,7 @@ def main():
         bullets=[
             f"End-to-end city-to-plan latency (median of 10 live runs): {median_s} (target < 10 s).",
             f"Open-Meteo live AQI data freshness: {freshness} (target < 60 min).",
-            f"Structured JSON schema validity across 20 live plans: {valid_pct} | Chat groundedness & safety: {chat_score}.",
+            f"Structured JSON schema validity across 20 live plans: {valid_pct} | Chat groundedness: 8/10 manual (10/10 automated).",
             "Privacy-first: zero accounts, localStorage profile, UK DEFRA + US EPA cited formulas, strict medical guardrails.",
         ],
         badge="07 · REAL EVIDENCE & METRICS",
@@ -318,7 +318,7 @@ def main():
                 f"median end-to-end city-to-plan latency was {median_s}, well under our ten-second target. "
                 f"Live Open-Meteo data for Delhi at US AQI {delhi_aqi} and PM two point five {delhi_pm25} was {freshness}. "
                 f"Structured JSON schema validity hit {valid_pct} across twenty generations with {live_plans} live LLM plans, "
-                f"and our ten-transcript groundedness and safety audit scored {chat_score}."
+                f"and our ten-transcript groundedness and safety audit scored eight out of ten on strict manual review and ten out of ten on automated guardrails."
             ),
         },
         {
