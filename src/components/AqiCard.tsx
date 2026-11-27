@@ -71,7 +71,7 @@ function formatAgeMinutes(timestampIso: string): string {
 
 export function AqiCard({ aqi, onRefresh, refreshing }: AqiCardProps) {
   const style = SEVERITY_STYLES[aqi.category.severity];
-  const maxHourlyAqi = Math.max(100, ...aqi.hourly.map((h) => h.aqiUS));
+  const maxHourlyPm25 = Math.max(35, ...aqi.hourly.map((h) => h.pm25));
 
   const TrendIcon =
     aqi.trend === "rising" ? TrendingUp : aqi.trend === "falling" ? TrendingDown : Minus;
@@ -183,35 +183,43 @@ export function AqiCard({ aqi, onRefresh, refreshing }: AqiCardProps) {
         </div>
       </div>
 
-      {/* 24-hour Hourly Forecast Strip */}
+      {/* 24-hour Hourly Forecast Strip (Instantaneous PM2.5) */}
       {aqi.hourly.length > 0 && (
         <div className="mt-5">
-          <div className="mb-2 flex items-center justify-between text-xs text-slate-600">
-            <span className="font-semibold text-slate-700">Today&apos;s Hourly US AQI Curve</span>
-            <span>Green bar = safest daytime window ({aqi.bestWindow.startLabel}–{aqi.bestWindow.endLabel})</span>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-600">
+            <span className="font-semibold text-slate-700">
+              Today&apos;s Hourly PM2.5 Dispersion Curve (µg/m³)
+            </span>
+            <span>
+              Green = safest daytime PM2.5 window ({aqi.bestWindow.startLabel}–
+              {aqi.bestWindow.endLabel}, ~{aqi.bestWindow.avgPm25} µg/m³)
+            </span>
           </div>
           <div
             className="flex h-20 items-end gap-1 rounded-xl border border-slate-200/80 bg-slate-50/60 px-2.5 pb-2 pt-3"
             role="img"
-            aria-label={`Hourly AQI chart for ${aqi.city}, lowest around ${aqi.bestWindow.startLabel} at AQI ${aqi.bestWindow.avgAqi}, peaking around ${aqi.peakWindow.hourLabel} at AQI ${aqi.peakWindow.aqi}`}
+            aria-label={`Hourly PM2.5 chart for ${aqi.city}, lowest around ${aqi.bestWindow.startLabel} at ${aqi.bestWindow.avgPm25} ug/m3, peaking around ${aqi.peakWindow.hourLabel} at ${aqi.peakWindow.pm25} ug/m3`}
           >
             {aqi.hourly.slice(0, 24).map((point) => {
-              const pct = Math.max(12, Math.round((point.aqiUS / maxHourlyAqi) * 100));
-              const isBest = point.hourLabel === aqi.bestWindow.startLabel;
+              const pct = Math.max(10, Math.round((point.pm25 / maxHourlyPm25) * 100));
+              const isBest =
+                point.hourLabel === aqi.bestWindow.startLabel ||
+                (Number.parseInt(point.hourLabel, 10) ===
+                  Number.parseInt(aqi.bestWindow.startLabel, 10) + 1);
               const isPeak = point.hourLabel === aqi.peakWindow.hourLabel;
               const barColor = isBest
                 ? "bg-emerald-600"
                 : isPeak
                   ? "bg-rose-700"
-                  : point.aqiUS > 200
+                  : point.pm25 > 150
                     ? "bg-purple-500/80"
-                    : point.aqiUS > 150
+                    : point.pm25 > 55
                       ? "bg-orange-400"
                       : "bg-slate-400";
               return (
                 <div
                   key={point.time}
-                  title={`${point.hourLabel} — US AQI ${point.aqiUS} (PM2.5 ${point.pm25} µg/m³)`}
+                  title={`${point.hourLabel} — PM2.5 ${point.pm25} µg/m³ (US AQI ${point.aqiUS})`}
                   className="group relative flex h-full flex-1 flex-col items-center justify-end"
                 >
                   <div

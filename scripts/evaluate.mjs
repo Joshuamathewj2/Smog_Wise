@@ -139,6 +139,25 @@ async function main() {
   const health = await fetchJson(`${BASE_URL}/api/health`);
   console.log("Health:", JSON.stringify(health));
 
+  // Warm local Ollama runtime once with matching num_ctx=512 (not counted in 10-run latency benchmark)
+  if (health.llmCandidates?.some((c) => c.startsWith("ollama/"))) {
+    try {
+      await fetch("http://127.0.0.1:11434/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          model: "llama3.2:1b",
+          stream: false,
+          keep_alive: "30m",
+          options: { num_ctx: 768, num_predict: 8 },
+          messages: [{ role: "user", content: "OK" }],
+        }),
+      });
+    } catch {
+      // ignore if Ollama not on default port
+    }
+  }
+
   // 1. Fetch live AQI for all 5 cities & record freshness
   const aqiByCity = [];
   console.log("\n[1/4] Checking live Open-Meteo AQI freshness...");

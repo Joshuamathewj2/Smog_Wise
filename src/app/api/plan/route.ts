@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchAirQuality } from "@/lib/aqi";
-import { buildDeterministicFallbackPlan, hydratePlanFromLlm } from "@/lib/fallback-plan";
-import { generateStructuredPlan } from "@/lib/llm";
+import { buildDeterministicFallbackPlan, hydrateCompactPlanFromLlm } from "@/lib/fallback-plan";
+import { generateCompactPlan } from "@/lib/llm";
 import { PlanRequestSchema } from "@/lib/schemas";
 
 export async function POST(req: NextRequest) {
@@ -40,9 +40,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const generated = await generateStructuredPlan(profile, aqi);
-    const plan = hydratePlanFromLlm({
-      raw: generated.raw,
+    const generated = await generateCompactPlan(profile, aqi);
+    const plan = hydrateCompactPlanFromLlm({
+      compact: generated.compact,
       profile,
       aqi,
       provider: generated.provider,

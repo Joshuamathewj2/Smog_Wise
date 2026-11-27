@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, CloudFog, ExternalLink, HeartPulse, Leaf, ShieldCheck } from "lucide-react";
 import { PRESET_SMOG_CITIES } from "@/lib/aqi";
 import type { AqiData, CityResult, CommunityTip, DailyPlan, LifestyleProfile, SwapOption } from "@/lib/types";
@@ -101,6 +101,7 @@ export function SmogWiseApp() {
   const [activeSwapIds, setActiveSwapIds] = useState<Set<string>>(new Set());
 
   const [communityTips, setCommunityTips] = useState<CommunityTip[]>(SEEDED_COMMUNITY_TIPS);
+  const planAnchorRef = useRef<HTMLDivElement>(null);
 
   // Hydrate saved profile + community posts from localStorage (privacy-first, no accounts)
   useEffect(() => {
@@ -200,6 +201,9 @@ export function SmogWiseApp() {
       }
       // Start with 0 swaps toggled so the user/judge gets the crisp live-update moment when tapping a swap!
       setActiveSwapIds(new Set());
+      setTimeout(() => {
+        planAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
     } catch (err) {
       setPlanError(err instanceof Error ? err.message : "Unexpected error generating plan");
     } finally {
@@ -427,7 +431,7 @@ export function SmogWiseApp() {
         )}
 
         {plan && aqi && (
-          <div className="space-y-6">
+          <div ref={planAnchorRef} className="scroll-mt-20 space-y-6">
             <ImpactSummaryCard
               selectedSwaps={selectedSwaps}
               totalAvailableSwaps={allSwaps.length}

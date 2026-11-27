@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { computeWindows } from "@/lib/aqi";
 import {
   EMISSIONS_KG_CO2_PER_PKM,
   FUEL_COST_PER_KM_INR,
@@ -156,5 +157,21 @@ describe("Deterministic Impact Engine (docs/06 constants)", () => {
     expect(total.co2SavedKg).toBe(3.88);
     expect(total.moneySavedInr).toBe(135);
     expect(total.pm25AvoidedUg).toBe(77.2);
+  });
+
+  it("selects safest daytime outdoor window by instantaneous hourly PM2.5, not lagged 24h AQI", () => {
+    const hourly = [
+      { time: "2026-11-27T07:00", hourLabel: "07:00", aqiUS: 201, pm25: 224.0 },
+      { time: "2026-11-27T08:00", hourLabel: "08:00", aqiUS: 204, pm25: 241.2 },
+      { time: "2026-11-27T14:00", hourLabel: "14:00", aqiUS: 214, pm25: 65.7 },
+      { time: "2026-11-27T15:00", hourLabel: "15:00", aqiUS: 215, pm25: 64.5 },
+      { time: "2026-11-27T23:00", hourLabel: "23:00", aqiUS: 233, pm25: 261.7 },
+    ];
+    const { bestWindow, peakWindow } = computeWindows(hourly, 229, 254);
+    expect(bestWindow.startLabel).toBe("14:00");
+    expect(bestWindow.endLabel).toBe("16:00");
+    expect(bestWindow.avgPm25).toBe(65.1);
+    expect(peakWindow.hourLabel).toBe("23:00");
+    expect(peakWindow.pm25).toBe(261.7);
   });
 });

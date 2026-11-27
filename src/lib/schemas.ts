@@ -116,6 +116,15 @@ export const LlmPlanItemSchema = z.object({
   swapTo: z.string().max(60).nullable().optional(),
 });
 
+export const LlmCompactPlanSchema = z.object({
+  summary: z.string().trim().min(12).max(260),
+  outdoor: z.string().trim().min(12).max(280),
+  indoor: z.string().trim().min(12).max(280),
+  swapNote: z.string().trim().min(10).max(260),
+});
+
+export type LlmCompactPlan = z.infer<typeof LlmCompactPlanSchema>;
+
 export const LlmPlanRawSchema = z.object({
   summary: z.string().min(10).max(360),
   routine: z.array(LlmPlanItemSchema).min(2).max(4),

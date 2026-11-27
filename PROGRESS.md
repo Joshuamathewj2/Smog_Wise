@@ -1,7 +1,7 @@
 # PROGRESS.md — read this FIRST after any restart
 
-**Current phase**: 10 (Evaluation & Skeptical-Judge Hardening) — Phase 9 (M1–M3 implementation) is COMPLETE and building cleanly.
-**Last completed**: Phase 9 (Tasks #1–#12: Next.js 14 MVP + live Open-Meteo AQ + deterministic Impact Engine + Zod-validated `/api/plan` + grounded `/api/chat` + Community Board + 20/20 Vitest tests + clean `next build`).
-**Next action**: Task #13 in docs/08_plan.md — run live end-to-end browser verification + Phase 10 evaluation suite (`scripts/evaluate.mjs`: 10 latency runs, AQI freshness, 20 live plan JSON generations, 10 chat transcripts), fill `docs/11_evaluation.md`, perform skeptical-judge review, and fix top 3 weaknesses.
-**MVP flow verified**: city → AQI → profile → plan (3 sections) → swap → impact card → chat follow-up (testing live now).
+**Current phase**: 11 (Packaging: Demo Video, README & Submission Docs) — Phases 0–10 are COMPLETE.
+**Last completed**: Phase 10 (`docs/11_evaluation.md` filled with real measured results: 6.13 s median latency across 10 runs, 20/20 live LLM JSON validity, 8/10 strict manual / 10/10 automated chat groundedness, 22/22 Vitest tests, top-3 skeptical-judge fixes verified).
+**Next action**: Task #14 in docs/08_plan.md — capture final live screenshots in Playwright, assemble `/demo/smogwise-demo.mp4` matching `docs/09_demo_script.md`, finalize `README.md` and `submission/` files (`PROJECT_DESCRIPTION.md`, `PITCH_DECK_OUTLINE.md`).
+**MVP flow verified live**: city → AQI (14:00–16:00 PM2.5 window) → profile → live GenAI 3-section plan (6.13 s median) → swap (`Car → Metro`) → Impact Ledger updates live (`−3.62 kg CO₂, −55.9 µg PM2.5, ₹120/day`) → grounded chat follow-up → 0 console errors.
 **Never break the runnable version. Commit after every milestone.**

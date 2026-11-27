@@ -109,14 +109,16 @@ export function computeWindows(
 
   let bestStart = candidates[0];
   let bestEnd = candidates[Math.min(1, candidates.length - 1)];
-  let minPairAvg = Number.POSITIVE_INFINITY;
+  let minPairPm25 = Number.POSITIVE_INFINITY;
 
-  for (let i = 0; i < candidates.length; i++) {
+  // Optimize outdoor window by instantaneous hourly PM2.5 (ug/m3) rather than
+  // Open-Meteo's 24-hour rolling US AQI NowCast, which lags morning vs afternoon inversions.
+  for (let i = 0; i < candidates.length - 1; i++) {
     const a = candidates[i];
-    const b = candidates[Math.min(i + 1, candidates.length - 1)];
-    const pairAvg = (a.aqiUS + b.aqiUS) / 2;
-    if (pairAvg < minPairAvg) {
-      minPairAvg = pairAvg;
+    const b = candidates[i + 1];
+    const pairPm25 = (a.pm25 + b.pm25) / 2;
+    if (pairPm25 < minPairPm25) {
+      minPairPm25 = pairPm25;
       bestStart = a;
       bestEnd = b;
     }
@@ -127,7 +129,7 @@ export function computeWindows(
 
   let peak = hourly[0];
   for (const h of hourly) {
-    if (h.aqiUS > peak.aqiUS) peak = h;
+    if (h.pm25 > peak.pm25) peak = h;
   }
 
   return {

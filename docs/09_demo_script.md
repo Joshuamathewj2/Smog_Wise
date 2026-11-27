@@ -3,7 +3,7 @@
 **Hook (0:00–0:20)**
 "Last January, Delhi's AQI hit 450 and schools closed for a week. Millions of parents stared at an AQI app asking one question: okay… but what do we actually DO today? AQI apps show a number. SmogWise shows a plan — personalized to your family, your commute, your home — and tells you exactly what each choice is worth."
 
-**Problem (0:20–0:40)** — one stat (WHO: PM2.5 linked to ~4.2M premature deaths/year — verify citation) + "families make 20+ smog decisions a day with zero guidance."
+**Problem (0:20–0:40)** — one verified stat (WHO Fact Sheet: ambient air pollution linked to ~4.2M premature deaths/year, 89% in LMICs; 2021 PM2.5 guideline 5 µg/m³) + "families make 20+ smog decisions a day with zero guidance."
 
 **Live demo (0:40–1:50)**
 1. Type **Delhi** → AQI card appears with live PM2.5, source, timestamp: "AQI 310, rising."
@@ -19,4 +19,4 @@
 
 **Vision + CTA (2:20–2:40)** — community mode (colony carpool walls, school boards), more languages; "Smog is seasonal. Decisions are daily. SmogWise makes the healthy choice the easy choice."
 
-**Backup**: recorded video of this exact script in `/demo`.
+**Backup**: recorded video of this exact script in `/demo/smogwise-demo.mp4` (live screenshots captured from production Next.js app + voiceover narration + verified metrics from `docs/11_evaluation.md`).

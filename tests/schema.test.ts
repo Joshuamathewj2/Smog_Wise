@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { applyChatGuardrails, buildDeterministicFallbackPlan, hydratePlanFromLlm } from "@/lib/fallback-plan";
-import { parseAndValidatePlanJson } from "@/lib/llm";
+import {
+  applyChatGuardrails,
+  buildDeterministicFallbackPlan,
+  hydrateCompactPlanFromLlm,
+  hydratePlanFromLlm,
+  sanitizeNoInventedMetrics,
+} from "@/lib/fallback-plan";
+import { parseAndValidateCompactPlanJson, parseAndValidatePlanJson } from "@/lib/llm";
 import { ChatRequestSchema, LifestyleProfileSchema, PlanRequestSchema } from "@/lib/schemas";
 import type { AqiData, LifestyleProfile } from "@/lib/types";
 
@@ -137,5 +143,35 @@ describe("Zod Schema Validation & LLM JSON Sanitization", () => {
         question: "",
       }).success
     ).toBe(false);
+  });
+
+  it("validates compact LLM JSON and scrubs any accidental invented percentages/currency", () => {
+    const raw = JSON.stringify({
+      summary: "Delhi US AQI 480 is hazardous; keep outdoor trips brief during 13:00-15:00.",
+      outdoor: "Keep your 6-year-old indoors today and use a fitted N95 mask for essential errands.",
+      indoor: "Run a DIY box-fan MERV-13 filter tonight and seal drafty apartment windows.",
+      swapNote: "Taking the metro instead of car cuts smog by 50% and saves ₹200.",
+    });
+    const parsed = parseAndValidateCompactPlanJson(raw);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      const plan = hydrateCompactPlanFromLlm({
+        compact: parsed.data,
+        profile: VALID_PROFILE,
+        aqi: VALID_AQI,
+        provider: "ollama",
+        model: "llama3.2:1b",
+        repairRetried: false,
+        latencyMs: 6500,
+      });
+      expect(plan.sections).toHaveLength(3);
+      expect(plan.isFallbackPlan).toBe(false);
+      // Confirm invented "50%" and "₹200" were scrubbed while deterministic ₹120 & 3.62 kg remain
+      expect(plan.sections[2].items[0].action).not.toContain("50%");
+      expect(plan.sections[2].items[0].action).not.toContain("₹200");
+      expect(plan.sections[2].items[0].swaps?.[0].impact.co2SavedKg).toBe(3.62);
+      expect(plan.sections[2].items[0].swaps?.[0].impact.moneySavedInr).toBe(120);
+    }
+    expect(sanitizeNoInventedMetrics("Saves ₹150 and 3.5 kg CO2 by 40%")).not.toMatch(/₹150|40%|3\.5 kg/i);
   });
 });

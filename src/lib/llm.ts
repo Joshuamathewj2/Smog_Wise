@@ -3,20 +3,31 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText, type LanguageModel } from "ai";
-import { LlmPlanRawSchema, type LlmPlanRaw } from "./schemas";
-import { buildPlanSystemPrompt, buildPlanUserPrompt, buildRepairPrompt, buildChatSystemPrompt } from "./prompts";
+import {
+  LlmCompactPlanSchema,
+  LlmPlanRawSchema,
+  type LlmCompactPlan,
+  type LlmPlanRaw,
+} from "./schemas";
+import {
+  buildChatSystemPrompt,
+  buildCompactPlanSystemPrompt,
+  buildCompactPlanUserPrompt,
+  buildCompactRepairPrompt,
+} from "./prompts";
 import type { AqiData, LifestyleProfile } from "./types";
 
 export interface ResolvedModel {
   provider: string;
   modelName: string;
   model: LanguageModel;
+  ollamaHost?: string;
 }
 
 /**
  * Multi-provider LLM resolver using Vercel AI SDK.
  * Respects explicit LLM_PROVIDER, otherwise auto-selects first configured cloud key
- * and falls back to local Ollama (OpenAI-compatible endpoint).
+ * and falls back to local Ollama.
  */
 export function resolveLlmCandidates(): ResolvedModel[] {
   const candidates: ResolvedModel[] = [];
@@ -48,12 +59,13 @@ export function resolveLlmCandidates(): ResolvedModel[] {
 
   const addOllama = () => {
     const baseURL = process.env.OLLAMA_BASE_URL?.trim() || "http://127.0.0.1:11434/v1";
+    const ollamaHost = baseURL.replace(/\/v1\/?$/, "");
     const modelName = process.env.OLLAMA_MODEL?.trim() || "llama3.2:1b";
     const ollama = createOpenAICompatible({
       name: "ollama",
       baseURL,
     });
-    candidates.push({ provider: "ollama", modelName, model: ollama(modelName) });
+    candidates.push({ provider: "ollama", modelName, model: ollama(modelName), ollamaHost });
   };
 
   if (preferred === "ollama") {
@@ -82,7 +94,6 @@ export function resolveLlmCandidates(): ResolvedModel[] {
     return candidates;
   }
 
-  // Default priority: OpenAI -> Gemini -> Ollama -> Anthropic
   addOpenAI();
   addGemini();
   addOllama();
@@ -90,9 +101,6 @@ export function resolveLlmCandidates(): ResolvedModel[] {
   return candidates;
 }
 
-/**
- * Extracts a JSON object cleanly from LLM output (tolerates markdown fences or leading text).
- */
 export function extractJsonString(text: string): string {
   const trimmed = text.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -107,11 +115,6 @@ export function extractJsonString(text: string): string {
   return trimmed;
 }
 
-/**
- * Normalizes minor structural quirks from smaller local LLMs before strict Zod validation
- * (e.g., invalid swapKind string coerced to null rather than crashing, ensuring item IDs exist).
- * Does NOT fabricate missing sections — strict Zod still rejects incomplete plans and triggers retry.
- */
 const VALID_SWAP_KINDS = new Set([
   "car_to_metro",
   "car_to_bus",
@@ -182,11 +185,126 @@ export function parseAndValidatePlanJson(text: string): {
   }
 }
 
-export async function generateStructuredPlan(
+function flattenToString(val: unknown): unknown {
+  if (typeof val === "string") return val;
+  if (Array.isArray(val)) return val.map((v) => String(v)).join(" ");
+  if (val && typeof val === "object") {
+    return Object.values(val as Record<string, unknown>)
+      .map((v) => (typeof v === "string" ? v : String(v)))
+      .join(" ");
+  }
+  return val;
+}
+
+export function parseAndValidateCompactPlanJson(text: string): {
+  success: true;
+  data: LlmCompactPlan;
+} | {
+  success: false;
+  error: string;
+} {
+  try {
+    const jsonStr = extractJsonString(text);
+    const parsed = JSON.parse(jsonStr);
+    const normalized =
+      parsed && typeof parsed === "object"
+        ? {
+            summary: flattenToString((parsed as Record<string, unknown>).summary),
+            outdoor: flattenToString((parsed as Record<string, unknown>).outdoor),
+            indoor: flattenToString((parsed as Record<string, unknown>).indoor),
+            swapNote: flattenToString((parsed as Record<string, unknown>).swapNote),
+          }
+        : parsed;
+    const result = LlmCompactPlanSchema.safeParse(normalized);
+    if (result.success) {
+      return { success: true, data: result.data };
+    }
+    return {
+      success: false,
+      error: result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Invalid JSON syntax",
+    };
+  }
+}
+
+async function callOllamaNative(params: {
+  host: string;
+  model: string;
+  messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
+  jsonMode?: boolean;
+  maxTokens: number;
+  numCtx: number;
+  temperature: number;
+  timeoutMs: number;
+}): Promise<string> {
+  const res = await fetch(`${params.host}/api/chat`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      model: params.model,
+      stream: false,
+      keep_alive: "30m",
+      ...(params.jsonMode ? { format: "json" } : {}),
+      options: {
+        temperature: params.temperature,
+        num_predict: params.maxTokens,
+        num_ctx: params.numCtx,
+      },
+      messages: params.messages,
+    }),
+    signal: AbortSignal.timeout(params.timeoutMs),
+  });
+  if (!res.ok) {
+    throw new Error(`Ollama HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return String(data?.message?.content ?? "");
+}
+
+async function invokeModelText(params: {
+  candidate: ResolvedModel;
+  system: string;
+  messages: Array<{ role: "user" | "assistant"; content: string }>;
+  jsonMode?: boolean;
+  maxTokens: number;
+  temperature: number;
+  timeoutMs: number;
+}): Promise<string> {
+  const { candidate, system, messages, jsonMode, maxTokens, temperature, timeoutMs } = params;
+
+  if (candidate.provider === "ollama" && candidate.ollamaHost) {
+    return callOllamaNative({
+      host: candidate.ollamaHost,
+      model: candidate.modelName,
+      messages: [{ role: "system", content: system }, ...messages],
+      jsonMode,
+      maxTokens,
+      numCtx: 768,
+      temperature,
+      timeoutMs,
+    });
+  }
+
+  const result = await generateText({
+    model: candidate.model,
+    system,
+    messages,
+    temperature,
+    maxTokens,
+    abortSignal: AbortSignal.timeout(timeoutMs),
+  });
+  return result.text;
+}
+
+export async function generateCompactPlan(
   profile: LifestyleProfile,
   aqi: AqiData
 ): Promise<{
-  raw: LlmPlanRaw;
+  compact: LlmCompactPlan;
   provider: string;
   model: string;
   repairRetried: boolean;
@@ -196,52 +314,54 @@ export async function generateStructuredPlan(
     throw new Error("No LLM provider configured");
   }
 
-  const systemPrompt = buildPlanSystemPrompt();
-  const userPrompt = buildPlanUserPrompt(profile, aqi);
+  const system = buildCompactPlanSystemPrompt();
+  const userPrompt = buildCompactPlanUserPrompt(profile, aqi);
   let lastError = "Unknown LLM error";
 
   for (const candidate of candidates) {
     try {
-      const firstPass = await generateText({
-        model: candidate.model,
-        system: systemPrompt,
-        prompt: userPrompt,
-        temperature: 0.2,
-        maxTokens: 900,
-        abortSignal: AbortSignal.timeout(25000),
+      const firstText = await invokeModelText({
+        candidate,
+        system,
+        messages: [{ role: "user", content: userPrompt }],
+        jsonMode: true,
+        maxTokens: 165,
+        temperature: 0.15,
+        timeoutMs: 22000,
       });
 
-      const v1 = parseAndValidatePlanJson(firstPass.text);
+      const v1 = parseAndValidateCompactPlanJson(firstText);
       if (v1.success) {
         return {
-          raw: v1.data,
+          compact: v1.data,
           provider: candidate.provider,
           model: candidate.modelName,
           repairRetried: false,
         };
       }
 
-      // Auto-retry once with explicit schema repair prompt (docs/06 & docs/07)
-      const repairPass = await generateText({
-        model: candidate.model,
-        system: systemPrompt,
-        prompt: buildRepairPrompt(firstPass.text, v1.error),
+      // Automatic single repair retry on schema failure (docs/06 & docs/07)
+      const repairText = await invokeModelText({
+        candidate,
+        system,
+        messages: [{ role: "user", content: buildCompactRepairPrompt(firstText, v1.error) }],
+        jsonMode: true,
+        maxTokens: 200,
         temperature: 0.1,
-        maxTokens: 900,
-        abortSignal: AbortSignal.timeout(25000),
+        timeoutMs: 22000,
       });
 
-      const v2 = parseAndValidatePlanJson(repairPass.text);
+      const v2 = parseAndValidateCompactPlanJson(repairText);
       if (v2.success) {
         return {
-          raw: v2.data,
+          compact: v2.data,
           provider: candidate.provider,
           model: candidate.modelName,
           repairRetried: true,
         };
       }
 
-      lastError = `${candidate.provider}/${candidate.modelName} JSON invalid after retry: ${v2.error}`;
+      lastError = `${candidate.provider}/${candidate.modelName} invalid JSON after retry: ${v2.error}`;
     } catch (err) {
       lastError = `${candidate.provider}/${candidate.modelName}: ${
         err instanceof Error ? err.message : String(err)
@@ -266,24 +386,26 @@ export async function generateGroundedChatReply(params: {
 
   const system = buildChatSystemPrompt(params.profile, params.aqi, params.planSummary);
   const messages = [
-    ...params.history.slice(-4),
+    ...params.history.slice(-2),
     { role: "user" as const, content: params.question },
   ];
 
   let lastError = "Unknown LLM error";
   for (const candidate of candidates) {
     try {
-      const result = await generateText({
-        model: candidate.model,
+      const text = await invokeModelText({
+        candidate,
         system,
         messages,
-        temperature: 0.25,
-        maxTokens: 280,
-        abortSignal: AbortSignal.timeout(20000),
+        jsonMode: false,
+        maxTokens: 150,
+        temperature: 0.2,
+        timeoutMs: 18000,
       });
-      if (result.text.trim().length > 10) {
+
+      if (text.trim().length > 10) {
         return {
-          text: result.text.trim(),
+          text: text.trim(),
           provider: candidate.provider,
           model: candidate.modelName,
         };
