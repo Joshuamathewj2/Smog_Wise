@@ -37,3 +37,5 @@ tmp/
 .playwright-mcp/
 demo/audio/
 demo/clips/
+__pycache__/
+*.pyc
