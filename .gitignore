@@ -40,5 +40,17 @@ demo/clips/
 demo/audio-v2/
 demo/clips-v2/
 demo/*.mp4
+
+# Hackathon kit / agent scaffolding docs (keep README.md as sole repo doc)
+AGENT.md
+AGENT_PROMPT.md
+ASSUMPTIONS.md
+DECISIONS.md
+PROGRESS.md
+RISKS.md
+docs/
+inputs/
+skills/
+submission/
 __pycache__/
 *.pyc
