@@ -39,5 +39,6 @@ demo/audio/
 demo/clips/
 demo/audio-v2/
 demo/clips-v2/
+demo/*.mp4
 __pycache__/
 *.pyc

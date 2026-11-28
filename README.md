@@ -47,7 +47,7 @@ flowchart LR
 Prerequisites: **Node.js 18+** and **one** LLM option — either an API key (`OPENAI_API_KEY`, `GEMINI_API_KEY`, or `ANTHROPIC_API_KEY`) OR free local [Ollama](https://ollama.com/) (`ollama pull llama3.2:1b`).
 
 ```bash
-git clone <repo-url> && cd smogwise-hackathon-kit
+git clone https://github.com/Joshuamathewj2/Smog_Wise.git && cd Smog_Wise
 cp .env.example .env.local   # set OPENAI_API_KEY, GEMINI_API_KEY, or keep local Ollama default
 npm install
 npm run dev                  # open http://localhost:3000
@@ -81,7 +81,7 @@ All metrics below were measured live on **2026-11-27** against the production Ne
 ---
 
 ## Demo Video & Submission Artifacts
-- **Recorded Demo Video (2 min 40 s)**: [demo/smogwise-demo.mp4](demo/smogwise-demo.mp4) (script: [docs/09_demo_script.md](docs/09_demo_script.md))
+- **Recorded Demo Video (4 min 18 s, 1080p, ElevenLabs Narration)**: [Watch on YouTube](https://www.youtube.com/watch?v=H6cFMy5xom0) (script: [docs/09_demo_script.md](docs/09_demo_script.md); 1080p UI captures in `demo/frames-v2/`)
 - **Evaluation Report**: [docs/11_evaluation.md](docs/11_evaluation.md)
 - **Submission Package**: [Project Description (150 & 500 words)](submission/PROJECT_DESCRIPTION.md) · [Pitch Deck Outline](submission/PITCH_DECK_OUTLINE.md) · [Judge Q&A Prep](submission/QA_PREP.md) · [Impact & Ethics](submission/IMPACT_AND_ETHICS.md) · [Final QA Checklist](docs/12_submission_checklist.md)
 
