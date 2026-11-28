@@ -56,7 +56,7 @@ describe("Constants & Domain Tables Shape", () => {
     expect(VALID_SWAP_KINDS.size).toBe(11);
     expect(EMISSIONS_KG_CO2_PER_PKM.car).toBeGreaterThan(EMISSIONS_KG_CO2_PER_PKM.metro);
     expect(API_MAX_BODY_BYTES).toBe(16 * 1024);
-    expect(Object.keys(API_RATE_LIMITS)).toEqual(["aqi", "geocode", "plan", "chat"]);
+    expect(Object.keys(API_RATE_LIMITS)).toEqual(["aqi", "geocode", "plan", "chat", "health"]);
     expect(MEDICAL_DISCLAIMER.toLowerCase()).toContain("not medical advice");
   });
 });

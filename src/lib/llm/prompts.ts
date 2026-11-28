@@ -3,7 +3,7 @@
  */
 
 import { CHAT_KEY_HOURS } from "@/constants/prompts";
-import { sanitizePromptInput } from "@/lib/security/sanitize";
+import { fenceUntrustedInput, sanitizePromptInput } from "@/lib/security/sanitize";
 import type { AqiData, LifestyleProfile } from "@/types";
 
 /**
@@ -66,7 +66,7 @@ export function buildChatSystemPrompt(
   const safeKidAges = profile.household.kidAges
     ? sanitizePromptInput(profile.household.kidAges, 60)
     : undefined;
-  const safePlanSummary = planSummary ? sanitizePromptInput(planSummary, 120) : undefined;
+  const safePlanSummary = planSummary ? fenceUntrustedInput("plan_summary", planSummary, 160) : undefined;
 
   return `You are SmogWise, a helpful, calm family air-quality assistant. Answer the parent's question directly in 2-3 clear sentences.
 Verified live facts for ${safeCity} (${aqi.timestamp}):

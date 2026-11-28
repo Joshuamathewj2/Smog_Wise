@@ -4,6 +4,7 @@
  */
 
 import { LLM_LIMITS } from "@/constants/prompts";
+import { fenceUntrustedInput, redactSecrets } from "@/lib/security/sanitize";
 import type {
   AqiData,
   ChatHistoryEntry,
@@ -79,9 +80,8 @@ export async function generateCompactPlan(
 
       lastError = `${candidate.provider}/${candidate.modelName} invalid JSON after retry: ${v2.error}`;
     } catch (err) {
-      lastError = `${candidate.provider}/${candidate.modelName}: ${
-        err instanceof Error ? err.message : String(err)
-      }`;
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      lastError = `${candidate.provider}/${candidate.modelName}: ${redactSecrets(rawMsg)}`;
     }
   }
 
@@ -108,7 +108,7 @@ export async function generateGroundedChatReply(
   const system = buildChatSystemPrompt(params.profile, params.aqi, params.planSummary);
   const messages: ChatHistoryEntry[] = [
     ...params.history.slice(-LLM_LIMITS.maxHistoryTurns),
-    { role: "user", content: params.question },
+    { role: "user", content: fenceUntrustedInput("question", params.question, 500) },
   ];
 
   let lastError = "Unknown LLM error";
@@ -132,9 +132,8 @@ export async function generateGroundedChatReply(
       }
       lastError = `${candidate.provider}/${candidate.modelName} returned empty text`;
     } catch (err) {
-      lastError = `${candidate.provider}/${candidate.modelName}: ${
-        err instanceof Error ? err.message : String(err)
-      }`;
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      lastError = `${candidate.provider}/${candidate.modelName}: ${redactSecrets(rawMsg)}`;
     }
   }
 

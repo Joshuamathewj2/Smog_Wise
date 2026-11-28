@@ -19,12 +19,15 @@ describe("API Route Contracts, Guards, Oversized Bodies, Rate Limits & Fallbacks
     vi.unstubAllEnvs();
   });
 
-  it("GET /api/health returns ok status", async () => {
-    const res = await getHealth();
+  it("GET /api/health returns guarded ok status without leaking internal model names", async () => {
+    const res = await getHealth(new NextRequest("http://localhost:3000/api/health"));
     expect(res.status).toBe(200);
-    const json = (await res.json()) as { status: string; app: string };
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.get("X-RateLimit-Limit")).toBeTruthy();
+    const json = (await res.json()) as { status: string; app: string; aiReady: boolean };
     expect(json.status).toBe("ok");
     expect(json.app).toBe("SmogWise");
+    expect(typeof json.aiReady).toBe("boolean");
   });
 
   it("GET /api/geocode handles search, reverse geocode, 400 validation, and 502 upstream errors", async () => {

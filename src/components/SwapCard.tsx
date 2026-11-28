@@ -60,6 +60,8 @@ export const SwapCard = React.memo(function SwapCard({ swap, active, onToggle }:
             size="sm"
             onClick={() => setShowMath((s) => !s)}
             aria-expanded={showMath}
+            aria-controls={`formula-${swap.id}`}
+            aria-label={`How we calculate: ${swap.label}`}
           >
             <Info className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>How we calculate</span>
@@ -74,6 +76,7 @@ export const SwapCard = React.memo(function SwapCard({ swap, active, onToggle }:
             type="button"
             role="switch"
             aria-checked={active}
+            aria-label={`${active ? "Disable" : "Enable"} swap: ${swap.label}`}
             variant={active ? "primary" : "secondary"}
             size="sm"
             onClick={onToggle}
@@ -85,7 +88,10 @@ export const SwapCard = React.memo(function SwapCard({ swap, active, onToggle }:
       </div>
 
       {showMath && (
-        <div className="mt-3.5 space-y-2.5 rounded-tile border border-border bg-surface p-4 text-xs text-ink-secondary">
+        <div
+          id={`formula-${swap.id}`}
+          className="mt-3.5 space-y-2.5 rounded-tile border border-border bg-surface p-4 text-xs text-ink-secondary"
+        >
           <p className="font-semibold text-ink">Deterministic Impact Formula</p>
           <p className="tabular-nums leading-relaxed text-ink">{swap.impact.method}</p>
           <div className="flex flex-wrap gap-1.5">

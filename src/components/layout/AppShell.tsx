@@ -1,3 +1,7 @@
+/**
+ * Primary application shell composing Sidebar, Topbar, <main id="main-content">, and footer.
+ */
+
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";

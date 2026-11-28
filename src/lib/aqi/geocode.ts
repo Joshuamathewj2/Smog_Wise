@@ -8,7 +8,7 @@ import {
   NOMINATIM_TIMEOUT_MS,
   OPEN_METEO_GEOCODE_ENDPOINT,
 } from "@/constants/aqi";
-import type { CityResult } from "@/types";
+import type { CityGeocoder, CityResult } from "@/types";
 
 interface OpenMeteoGeocodeItem {
   id?: number;
@@ -119,3 +119,12 @@ export async function reverseGeocode(
     lon,
   };
 }
+
+/**
+ * Liskov-substitutable CityGeocoder adapter backed by Open-Meteo + Nominatim.
+ */
+export const openMeteoCityGeocoder: CityGeocoder = {
+  name: "open-meteo-nominatim",
+  searchCities: (query) => searchCities(query),
+  reverseGeocode: (lat, lon) => reverseGeocode(lat, lon),
+};

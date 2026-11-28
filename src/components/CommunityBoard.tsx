@@ -1,3 +1,7 @@
+/**
+ * Tabular neighborhood and colony smog action wall with browser-local anonymous posting.
+ */
+
 "use client";
 
 import React, { useState } from "react";

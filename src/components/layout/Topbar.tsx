@@ -1,3 +1,7 @@
+/**
+ * Sticky application header displaying live telemetry status, last-updated time, and refresh action.
+ */
+
 "use client";
 
 import React from "react";
@@ -67,7 +71,7 @@ export const Topbar = React.memo(function Topbar({
             aria-label="About data sources and deterministic methodology"
             title="Data sources & methodology"
             onClick={onInfoClick}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-control text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
           >
             <Info className="h-4 w-4" strokeWidth={1.75} />
           </button>

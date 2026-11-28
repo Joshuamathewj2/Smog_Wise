@@ -188,4 +188,28 @@ describe("UI Components, Keyboard Interactions & WCAG 2.2 AA Axe Audits", () => 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("recovers cleanly via ErrorRetryCard and AqiCard fallback retry inside SmogWiseApp", async () => {
+    const user = userEvent.setup({ delay: null });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ error: "Upstream 503" }), { status: 503 }))
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ ...TEST_AQI_GOOD, isFallback: true, fallbackReason: "timeout" }),
+            { status: 200 }
+          )
+        )
+        .mockResolvedValueOnce(new Response(JSON.stringify(TEST_AQI_GOOD), { status: 200 }))
+    );
+
+    render(<SmogWiseApp />);
+    await waitFor(() => expect(screen.getByText("Upstream 503")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Retry Live/i })).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /Retry Live/i }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Retry Live/i })).not.toBeInTheDocument());
+  });
 });

@@ -1,3 +1,7 @@
+/**
+ * Barrel export for SmogWise UI primitives.
+ */
+
 export * from "./aqi-scale";
 export * from "./AqiBadge";
 export * from "./Button";

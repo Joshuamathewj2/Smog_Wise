@@ -2,20 +2,9 @@
  * Per-IP sliding-window API rate limiter with periodic stale-entry cleanup.
  */
 
-export interface RateLimitConfig {
-  /** Logical route bucket name, e.g. "api:plan". */
-  keyPrefix: string;
-  /** Maximum allowed requests per IP inside `windowMs`. */
-  maxRequests: number;
-  /** Sliding window length in milliseconds. */
-  windowMs: number;
-}
+import type { RateLimitConfig, RateLimitResult } from "@/types";
 
-export interface RateLimitResult {
-  allowed: boolean;
-  remaining: number;
-  retryAfterSec: number;
-}
+export type { RateLimitConfig, RateLimitResult };
 
 const MAX_IP_LENGTH = 64;
 const CLEANUP_INTERVAL_MS = 60_000;

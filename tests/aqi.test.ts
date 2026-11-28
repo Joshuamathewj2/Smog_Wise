@@ -95,6 +95,19 @@ describe("AQI Classification, Windows, Fetching & Geocoding", () => {
     expect(aqi.bestWindow.startLabel).toBe("14:00");
     expect(aqi.peakWindow.hourLabel).toBe("22:00");
     expect(aqi.ozone).toBe(31.1);
+
+    // Unparseable local timestamp gracefully falls back to current UTC ISO string
+    const oddTimeFetch: typeof fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          current: { time: "9999-99-99T99:99", us_aqi: 95, pm2_5: 30, pm10: 50, nitrogen_dioxide: 20 },
+        }),
+        { status: 200 }
+      )
+    );
+    const oddAqi = await openMeteoAqiProvider.fetchAqi(28.61, 77.2, "Delhi", { fetchFn: oddTimeFetch });
+    expect(oddAqi.isFallback).toBe(false);
+    expect(Date.parse(oddAqi.timestamp)).not.toBeNaN();
   });
 
   it("falls back to WAQI backup when Open-Meteo fails and WAQI_TOKEN is set, else mock fallback", async () => {

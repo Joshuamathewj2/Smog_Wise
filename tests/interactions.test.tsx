@@ -13,7 +13,10 @@ import { PlanView } from "@/components/PlanView";
 import { ProfileForm } from "@/components/ProfileForm";
 import { AppShell } from "@/components/layout/AppShell";
 import { Topbar } from "@/components/layout/Topbar";
+import { PillBadge } from "@/components/ui/Chip";
+import { HeroAqiCard } from "@/components/ui/HeroAqiCard";
 import { HourlyBarItem } from "@/components/ui/HourlyBarItem";
+import { Select } from "@/components/ui/Input";
 import { getAqiToken, severityFromPm25, severityFromUsAqi } from "@/components/ui/aqi-scale";
 import { DEFAULT_CITY } from "@/constants/aqi";
 import { SEEDED_COMMUNITY_TIPS } from "@/constants/defaults";
@@ -317,7 +320,7 @@ describe("Component Interactions, Fallbacks & Edge States", () => {
     );
     expect(screen.getByText("Viewing")).toBeInTheDocument();
 
-    const loadButtons = screen.getAllByRole("button", { name: "Load AQI" });
+    const loadButtons = screen.getAllByRole("button", { name: /Load AQI for/i });
     await user.click(loadButtons[0]);
     expect(onSelect).toHaveBeenCalledTimes(1);
 
@@ -424,6 +427,21 @@ describe("Component Interactions, Fallbacks & Edge States", () => {
     expect(severityFromPm25(5)).toBe("good");
     expect(severityFromPm25(300)).toBe("hazardous");
     expect(getAqiToken("hazardous").shortLabel).toBe("Hazardous");
+
+    // Cover neutral dotted badge, steady trend hero card, and visually-hidden Select label
+    render(
+      <div>
+        <PillBadge tone="neutral" dot>
+          Neutral Status
+        </PillBadge>
+        <HeroAqiCard aqi={{ ...TEST_AQI_GOOD, trend: "steady" }} />
+        <Select id="hidden-select" label="Hidden category" hideLabel defaultValue="a">
+          <option value="a">Option A</option>
+        </Select>
+      </div>
+    );
+    expect(screen.getByText("Steady next 3 hrs")).toBeInTheDocument();
+    expect(screen.getByLabelText("Hidden category")).toBeInTheDocument();
   });
 
   it("covers PlanChat starter chips/errors, CommunityBoard fields, and FamilyPlanSection states", async () => {

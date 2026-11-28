@@ -100,7 +100,7 @@ export const CitySearch = React.memo(function CitySearch({
                   type="button"
                   aria-label="Clear city search"
                   onClick={clearSearch}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>

@@ -59,6 +59,68 @@ export function buildMockAqi(city: string, lat: number, lon: number, reason: str
   };
 }
 
+function parseOpenMeteoHourly(data: OpenMeteoPayload, fallbackAqi: number, fallbackPm25: number): HourlyAqiPoint[] {
+  const times = Array.isArray(data.hourly?.time) ? data.hourly.time : [];
+  const hourlyAqi = Array.isArray(data.hourly?.us_aqi) ? data.hourly.us_aqi : [];
+  const hourlyPm25 = Array.isArray(data.hourly?.pm2_5) ? data.hourly.pm2_5 : [];
+
+  return times
+    .map((t, idx) => ({
+      time: t,
+      hourLabel: extractHourLabel(t),
+      aqiUS: Math.round(Number(hourlyAqi[idx] ?? fallbackAqi)),
+      pm25: Number(Number(hourlyPm25[idx] ?? fallbackPm25).toFixed(1)),
+    }))
+    .filter((p) => Number.isFinite(p.aqiUS));
+}
+
+function mapOpenMeteoToAqiData(data: OpenMeteoPayload, lat: number, lon: number, city: string): AqiData {
+  const cur = data.current;
+  if (!cur || typeof cur.us_aqi !== "number") {
+    throw new Error("Open-Meteo response missing current us_aqi");
+  }
+
+  const utcOffsetSeconds = Number(data.utc_offset_seconds ?? 0);
+  const localTimeStr = cur.time;
+  const localAsUtcMs = Date.parse(`${localTimeStr}:00Z`);
+  const trueUtcIso = Number.isFinite(localAsUtcMs)
+    ? new Date(localAsUtcMs - utcOffsetSeconds * 1000).toISOString()
+    : new Date().toISOString();
+
+  const aqiUS = Math.round(cur.us_aqi);
+  const pm25 = Number(Number(cur.pm2_5 ?? 0).toFixed(1));
+  const pm10 = Number(Number(cur.pm10 ?? 0).toFixed(1));
+  const no2 = Number(Number(cur.nitrogen_dioxide ?? 0).toFixed(1));
+  const ozone = typeof cur.ozone === "number" ? Number(cur.ozone.toFixed(1)) : undefined;
+  const hourly = parseOpenMeteoHourly(data, cur.us_aqi, pm25);
+
+  const trend = computeTrend(aqiUS, hourly, localTimeStr);
+  const { bestWindow, peakWindow } = computeWindows(hourly, aqiUS, pm25);
+
+  return {
+    city,
+    lat,
+    lon,
+    aqiUS,
+    pm25,
+    pm10,
+    no2,
+    ozone,
+    category: classifyUsAqi(aqiUS),
+    timestamp: trueUtcIso,
+    localTime: localTimeStr,
+    fetchedAt: new Date().toISOString(),
+    timezone: data.timezone || "UTC",
+    source: "open-meteo",
+    sourceLabel: "Open-Meteo Air Quality API (CAMS/Global)",
+    isFallback: false,
+    trend,
+    bestWindow,
+    peakWindow,
+    hourly,
+  };
+}
+
 /**
  * Fetches live hyperlocal AQI from Open-Meteo, falling back to WAQI or a labeled offline snapshot.
  */
@@ -91,64 +153,8 @@ export async function fetchAirQuality(
     if (!res.ok) {
       throw new Error(`Open-Meteo HTTP ${res.status}`);
     }
-
     const data = (await res.json()) as OpenMeteoPayload;
-    const cur = data.current;
-    if (!cur || typeof cur.us_aqi !== "number") {
-      throw new Error("Open-Meteo response missing current us_aqi");
-    }
-
-    const utcOffsetSeconds = Number(data.utc_offset_seconds ?? 0);
-    const localTimeStr = cur.time;
-    const localAsUtcMs = Date.parse(`${localTimeStr}:00Z`);
-    const trueUtcIso = Number.isFinite(localAsUtcMs)
-      ? new Date(localAsUtcMs - utcOffsetSeconds * 1000).toISOString()
-      : new Date().toISOString();
-
-    const times = Array.isArray(data.hourly?.time) ? data.hourly.time : [];
-    const hourlyAqi = Array.isArray(data.hourly?.us_aqi) ? data.hourly.us_aqi : [];
-    const hourlyPm25 = Array.isArray(data.hourly?.pm2_5) ? data.hourly.pm2_5 : [];
-
-    const hourly: HourlyAqiPoint[] = times
-      .map((t, idx) => ({
-        time: t,
-        hourLabel: extractHourLabel(t),
-        aqiUS: Math.round(Number(hourlyAqi[idx] ?? cur.us_aqi)),
-        pm25: Number(Number(hourlyPm25[idx] ?? cur.pm2_5 ?? 0).toFixed(1)),
-      }))
-      .filter((p) => Number.isFinite(p.aqiUS));
-
-    const aqiUS = Math.round(cur.us_aqi);
-    const pm25 = Number(Number(cur.pm2_5 ?? 0).toFixed(1));
-    const pm10 = Number(Number(cur.pm10 ?? 0).toFixed(1));
-    const no2 = Number(Number(cur.nitrogen_dioxide ?? 0).toFixed(1));
-    const ozone = typeof cur.ozone === "number" ? Number(cur.ozone.toFixed(1)) : undefined;
-
-    const trend = computeTrend(aqiUS, hourly, localTimeStr);
-    const { bestWindow, peakWindow } = computeWindows(hourly, aqiUS, pm25);
-
-    return {
-      city,
-      lat,
-      lon,
-      aqiUS,
-      pm25,
-      pm10,
-      no2,
-      ozone,
-      category: classifyUsAqi(aqiUS),
-      timestamp: trueUtcIso,
-      localTime: localTimeStr,
-      fetchedAt: new Date().toISOString(),
-      timezone: data.timezone || "UTC",
-      source: "open-meteo",
-      sourceLabel: "Open-Meteo Air Quality API (CAMS/Global)",
-      isFallback: false,
-      trend,
-      bestWindow,
-      peakWindow,
-      hourly,
-    };
+    return mapOpenMeteoToAqiData(data, lat, lon, city);
   } catch (err) {
     const reason = err instanceof Error ? err.message : "Open-Meteo request failed";
     try {
@@ -168,3 +174,34 @@ export const openMeteoAqiProvider: AirQualityProvider = {
   name: "open-meteo",
   fetchAqi: fetchAirQuality,
 };
+
+/**
+ * Liskov-substitutable offline fallback AirQualityProvider implementation.
+ */
+export const fallbackAqiProvider: AirQualityProvider = {
+  name: "mock-fallback",
+  async fetchAqi(lat: number, lon: number, city = "Selected Location"): Promise<AqiData> {
+    return buildMockAqi(city, lat, lon, "Deterministic offline fallback provider");
+  },
+};
+
+/**
+ * Composes an ordered chain of AirQualityProvider adapters with automatic failover (LSP + DIP).
+ */
+export function createResilientAqiProvider(
+  providers: readonly AirQualityProvider[]
+): AirQualityProvider {
+  return {
+    name: "resilient-chain",
+    async fetchAqi(lat, lon, city = "Selected Location", options): Promise<AqiData> {
+      for (const provider of providers) {
+        try {
+          return await provider.fetchAqi(lat, lon, city, options);
+        } catch {
+          // Try next substitutable provider in chain
+        }
+      }
+      return buildMockAqi(city, lat, lon, "All configured AQI providers failed");
+    },
+  };
+}

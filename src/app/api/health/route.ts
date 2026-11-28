@@ -1,13 +1,25 @@
-import { NextResponse } from "next/server";
-import { resolveLlmProviders } from "@/lib/llm";
+/**
+ * GET /api/health — Guarded service readiness check without leaking internal provider keys/models.
+ */
 
-export async function GET() {
-  const candidates = resolveLlmProviders().map((c) => `${c.provider}/${c.modelName}`);
-  return NextResponse.json({
-    status: "ok",
-    app: "SmogWise",
-    timestamp: new Date().toISOString(),
-    llmCandidates: candidates,
-    aqPrimary: "open-meteo",
-  });
-}
+import { NextResponse } from "next/server";
+import { API_RATE_LIMITS } from "@/constants/security";
+import { resolveLlmProviders } from "@/lib/llm";
+import { withApiGuards } from "@/lib/security";
+
+export const GET = withApiGuards(
+  {
+    allowedMethods: ["GET"],
+    rateLimit: API_RATE_LIMITS.health,
+  },
+  async () => {
+    const aiReady = resolveLlmProviders().length > 0;
+    return NextResponse.json({
+      status: "ok",
+      app: "SmogWise",
+      timestamp: new Date().toISOString(),
+      aiReady,
+      aqPrimary: "open-meteo",
+    });
+  }
+);

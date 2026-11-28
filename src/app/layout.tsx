@@ -1,3 +1,7 @@
+/**
+ * Root Next.js App Router layout with Inter font, metadata, and WCAG skip-to-main-content link.
+ */
+
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";

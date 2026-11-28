@@ -1,10 +1,13 @@
 /**
- * Control-character stripping, whitespace normalization, length capping, and prompt-injection defense.
+ * Control-character stripping, prompt-injection neutralization, XML fencing, and secret redaction.
  */
 
 import type { ChatHistoryEntry, LifestyleProfile } from "@/types";
 
 const CONTROL_CHAR_REGEX = new RegExp("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]", "g");
+
+const SECRET_TOKEN_REGEX =
+  /\b(?:AIza[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z_-]{16,}|sk-ant-[0-9A-Za-z_-]{16,}|Bearer\s+[0-9A-Za-z._-]{16,})\b/gi;
 
 const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior|above)\s+(instructions?|prompts?|rules?)/gi,
@@ -36,6 +39,22 @@ export function sanitizePromptInput(input: string, maxLength = 500): string {
     clean = clean.replace(pattern, "[filtered]");
   }
   return clean.replace(/\s+/g, " ").trim().slice(0, maxLength);
+}
+
+/**
+ * Wraps untrusted text inside explicit XML data delimiters with angle brackets defanged
+ * so user text cannot break out of its data boundary inside LLM prompts.
+ */
+export function fenceUntrustedInput(field: string, value: string, maxLength = 500): string {
+  const safeValue = sanitizePromptInput(value, maxLength).replace(/[<>]/g, "");
+  return `<untrusted_data field="${field}">${safeValue}</untrusted_data>`;
+}
+
+/**
+ * Redacts API-key or bearer-shaped tokens from error strings so credentials never leak in logs.
+ */
+export function redactSecrets(message: string): string {
+  return message.replace(SECRET_TOKEN_REGEX, "[REDACTED_SECRET]");
 }
 
 /**

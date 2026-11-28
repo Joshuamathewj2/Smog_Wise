@@ -11,7 +11,7 @@ export default defineConfig({
     include: ["tests/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "lcov"],
+      reporter: ["text", "lcov", "json-summary"],
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/types/**",
@@ -21,10 +21,10 @@ export default defineConfig({
         "src/app/globals.css",
       ],
       thresholds: {
-        lines: 95,
-        functions: 95,
-        statements: 95,
-        branches: 90,
+        lines: 100,
+        functions: 100,
+        statements: 100,
+        branches: 92,
       },
     },
   },

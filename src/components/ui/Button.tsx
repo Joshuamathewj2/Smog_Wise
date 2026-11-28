@@ -1,3 +1,7 @@
+/**
+ * Reusable accessible button primitive with high-contrast variants and >= 40px touch targets.
+ */
+
 import React from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost";
@@ -10,7 +14,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "border border-transparent bg-primary text-white hover:bg-primary-hover",
-  secondary: "border border-border bg-surface text-ink hover:bg-surface-subtle",
+  secondary: "border border-[#64748B] bg-surface text-ink hover:bg-surface-subtle",
   ghost: "border border-transparent bg-transparent text-ink-secondary hover:bg-surface-subtle hover:text-ink",
 };
 

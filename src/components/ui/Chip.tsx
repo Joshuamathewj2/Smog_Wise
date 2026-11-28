@@ -1,3 +1,7 @@
+/**
+ * Selectable filter chips and compact semantic status pill badges.
+ */
+
 import React from "react";
 
 export interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

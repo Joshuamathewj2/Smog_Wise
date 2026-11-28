@@ -1,3 +1,7 @@
+/**
+ * Accessible semantic HTML table primitives with screen-reader captions and column scopes.
+ */
+
 import React from "react";
 import { Card } from "./Card";
 
@@ -28,7 +32,10 @@ export const TableCard = React.memo(function TableCard({
     >
       {header && <div className="border-b border-border p-6">{header}</div>}
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-sm">{children}</table>
+        <table className="w-full border-collapse text-left text-sm">
+          {ariaLabel && <caption className="sr-only">{ariaLabel}</caption>}
+          {children}
+        </table>
       </div>
       {footer && <div className="border-t border-border bg-surface-subtle/60 p-6">{footer}</div>}
     </Card>

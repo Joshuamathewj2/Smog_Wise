@@ -1,3 +1,7 @@
+/**
+ * Unified 6-tier US EPA AQI and PM2.5 color/label scale theme tokens.
+ */
+
 import { PM25_SEVERITY_THRESHOLDS } from "@/constants/aqi";
 import type { AqiSeverity } from "@/types";
 

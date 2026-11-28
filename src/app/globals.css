@@ -10,12 +10,13 @@
   --color-primary-hover: #0B3D26;
   --color-primary-ring: rgba(15, 81, 50, 0.30);
 
-  /* Surfaces & Borders */
+  /* Surfaces & Borders (WCAG 1.4.11 control border >= 4.7:1 on #FFFFFF) */
   --bg-page: #F4F7F6;
   --bg-surface: #FFFFFF;
   --bg-surface-subtle: #F8FAF9;
   --bg-row-hover: #F8FAF9;
   --border-subtle: #E5EAE8;
+  --border-control: #64748B;
 
   /* Text Hierarchy (WCAG 2.2 AA >= 4.5:1 on light surfaces) */
   --text-primary: #0F172A;
@@ -143,5 +144,21 @@
   .skeleton-shimmer {
     animation: none;
     background: #EDF2F0;
+  }
+}
+
+@media (forced-colors: active) {
+  button,
+  input,
+  select,
+  [role="switch"],
+  [role="alert"],
+  [role="status"] {
+    border: 1px solid CanvasText !important;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
   }
 }

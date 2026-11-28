@@ -1,3 +1,7 @@
+/**
+ * Responsive navigation sidebar (desktop fixed rail, mobile slide-over drawer, and bottom tabs).
+ */
+
 "use client";
 
 import React, { useEffect } from "react";

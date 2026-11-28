@@ -27,6 +27,7 @@ export const ErrorRetryCard = React.memo(function ErrorRetryCard({
     <Card
       role="alert"
       aria-live="assertive"
+      aria-atomic="true"
       className="flex flex-wrap items-center justify-between gap-4 border-alert-text/25 bg-alert-bg"
     >
       <div className="flex items-center gap-3 text-sm font-medium text-alert-text">

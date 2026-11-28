@@ -139,6 +139,27 @@ describe("Zod Schema Validation, Hydration, Fallback & Chat Guardrails", () => {
     expect(sanitizeNoInventedMetrics("Saves ₹150 and 3.5 kg CO2 by 40%")).not.toMatch(
       /₹150|40%|3\.5 kg/i
     );
+
+    const compactBike = hydrateCompactPlanFromLlm({
+      compact: {
+        summary: "Delhi US AQI 315 is hazardous for riders.",
+        outdoor: "Wear fitted N95 mask outdoors.",
+        indoor: "Run your HEPA purifier indoors.",
+        swapNote: "Take metro instead of motorbike today.",
+      },
+      profile: bikeProfile,
+      aqi: TEST_AQI_SEVERE,
+      provider: "gemini",
+      model: "flash",
+      repairRetried: false,
+      latencyMs: 850,
+    });
+    expect(compactBike.sections[2].items[0].swaps?.[0].swapKind).toBe("bike_to_metro");
+
+    // Strict schemas reject unexpected/unknown properties
+    expect(
+      PlanRequestSchema.safeParse({ profile: TEST_PROFILE, injectedExtra: true }).success
+    ).toBe(false);
   });
 
   it("enforces chat guardrails on kid safety, folk remedies, echoed prompts, and hourly lookups", () => {

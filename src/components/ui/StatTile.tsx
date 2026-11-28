@@ -1,3 +1,7 @@
+/**
+ * Compact KPI stat tile and best/peak window highlight tile primitives.
+ */
+
 import React from "react";
 
 export interface StatTileProps {

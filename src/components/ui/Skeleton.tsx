@@ -1,3 +1,7 @@
+/**
+ * Accessible loading skeleton placeholders for AQI telemetry and daily plans.
+ */
+
 import React from "react";
 import { Card } from "./Card";
 

@@ -1,3 +1,7 @@
+/**
+ * Hero US AQI summary card with 3-hour trend indicator and assertive severe-smog alerts.
+ */
+
 import React from "react";
 import { AlertTriangle, CheckCircle2, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { SEVERE_AQI_ALERT_THRESHOLD } from "@/constants/aqi";
@@ -97,6 +101,7 @@ export const HeroAqiCard = React.memo(function HeroAqiCard({ aqi }: HeroAqiCardP
       <div
         role={isSevereAlert ? "alert" : "status"}
         aria-live={isSevereAlert ? "assertive" : "polite"}
+        aria-atomic="true"
         className="relative z-10 rounded-tile border border-border bg-surface/90 p-3.5 pl-4"
       >
         <div className="flex items-start gap-2.5">

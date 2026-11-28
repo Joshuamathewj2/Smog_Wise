@@ -1,8 +1,9 @@
 /**
- * Barrel export for API rate limiting, body size limits, input sanitization, and route guards.
+ * Barrel export for API rate limiting, CSRF admission, body limits, sanitization, and route guards.
  */
 
 export { DEFAULT_MAX_BODY_BYTES, readBoundedJsonBody, type ReadJsonBodyResult } from "./bodyLimit";
+export { verifyMutationOriginAndContentType, type CsrfCheckResult } from "./csrf";
 export {
   checkRateLimit,
   extractClientIp,
@@ -11,6 +12,8 @@ export {
   type RateLimitResult,
 } from "./rateLimit";
 export {
+  fenceUntrustedInput,
+  redactSecrets,
   sanitizeChatHistory,
   sanitizeProfile,
   sanitizePromptInput,

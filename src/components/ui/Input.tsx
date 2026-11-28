@@ -1,3 +1,7 @@
+/**
+ * Accessible labeled Input and Select form controls with WCAG 1.4.11 non-text border contrast.
+ */
+
 import React from "react";
 
 interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
@@ -53,7 +57,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
         <input
           ref={ref}
           id={id}
-          className={`w-full rounded-control border border-border bg-surface text-ink placeholder:text-ink-muted transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 ${heightClass} ${plClass} ${prClass} ${className}`}
+          className={`w-full rounded-control border border-[#64748B] bg-surface text-ink placeholder:text-ink-muted transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 ${heightClass} ${plClass} ${prClass} ${className}`}
           {...rest}
         />
         {rightSlot && (
@@ -91,7 +95,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(function 
       <select
         ref={ref}
         id={id}
-        className={`h-11 w-full rounded-control border border-border bg-surface px-3.5 text-sm text-ink transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 ${className}`}
+        className={`h-11 w-full rounded-control border border-[#64748B] bg-surface px-3.5 text-sm text-ink transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 ${className}`}
         {...rest}
       >
         {children}

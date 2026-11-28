@@ -19,7 +19,13 @@ export {
   calculateOutdoorWindowSwapImpact,
   roundMetric,
 } from "./calculators";
-export { computeSwapImpact, getDefaultSwapMetadata, sumSelectedImpacts } from "./dispatcher";
+export {
+  DEFAULT_SWAP_STRATEGIES,
+  computeSwapImpact,
+  createSwapStrategyRegistry,
+  getDefaultSwapMetadata,
+  sumSelectedImpacts,
+} from "./dispatcher";
 export {
   calculateBatchErrandsImpact,
   calculateBoxFanHackImpact,

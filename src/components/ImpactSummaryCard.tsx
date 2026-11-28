@@ -1,3 +1,7 @@
+/**
+ * Live quantified Impact Ledger aggregating CO2, PM2.5 exposure, and INR savings from active swaps.
+ */
+
 "use client";
 
 import React, { useState } from "react";

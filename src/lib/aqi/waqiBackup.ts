@@ -3,7 +3,7 @@
  */
 
 import { WAQI_TIMEOUT_MS } from "@/constants/aqi";
-import type { AqiData } from "@/types";
+import type { AirQualityProvider, AqiData, FetchAirQualityOptions } from "@/types";
 import { classifyUsAqi } from "./classify";
 
 interface WaqiPayload {
@@ -79,3 +79,22 @@ export async function fetchWaqiBackup(
     hourly: [],
   };
 }
+
+/**
+ * Liskov-substitutable WAQI AirQualityProvider adapter.
+ */
+export const waqiAqiProvider: AirQualityProvider = {
+  name: "waqi",
+  async fetchAqi(
+    lat: number,
+    lon: number,
+    city = "Selected Location",
+    options?: FetchAirQualityOptions
+  ): Promise<AqiData> {
+    const result = await fetchWaqiBackup(lat, lon, city, options?.fetchFn ?? fetch);
+    if (!result) {
+      throw new Error("WAQI backup station unavailable");
+    }
+    return result;
+  },
+};

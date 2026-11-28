@@ -1,3 +1,7 @@
+/**
+ * Surface card and bordered card header layout primitives.
+ */
+
 import React from "react";
 
 export interface CardProps extends React.HTMLAttributes<HTMLElement> {

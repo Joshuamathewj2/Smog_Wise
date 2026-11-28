@@ -79,10 +79,24 @@ describe("Custom React Hooks", () => {
     });
     expect(result.current.selectedCity.name).toBe("Delhi");
 
-    // Corrupted JSON is handled gracefully
+    // Corrupted JSON & storage quota write failures are handled gracefully
     localStorage.setItem(PROFILE_STORAGE_KEY, "{bad-json");
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
     const { result: safeRes } = renderHook(() => useLocalPreferences());
     expect(safeRes.current.selectedCity.name).toBe("Delhi");
+    act(() => {
+      safeRes.current.addCommunityTip({
+        colony: "Block Z",
+        city: "Delhi",
+        authorLabel: "Parent",
+        category: "carpool",
+        tip: "Carpooling even when storage quota is full",
+      });
+      safeRes.current.upvoteTip("seed-1");
+    });
+    setItemSpy.mockRestore();
   });
 
   it("useAqiData fetches AQI, exposes lastUpdatedLabel, and handles errors", async () => {
@@ -115,6 +129,7 @@ describe("Custom React Hooks", () => {
         .mockResolvedValueOnce(
           new Response(JSON.stringify({ plan, aqi: TEST_AQI_SEVERE }), { status: 200 })
         )
+        .mockResolvedValueOnce(new Response(JSON.stringify({ error: "Validation failed" }), { status: 400 }))
         .mockRejectedValueOnce(new Error("network down"))
     );
 
@@ -135,6 +150,12 @@ describe("Custom React Hooks", () => {
 
     act(() => result.current.toggleSwap(swapId));
     expect(result.current.selectedSwaps).toHaveLength(0);
+
+    await act(async () => {
+      const ok = await result.current.buildPlan(TEST_PROFILE, TEST_AQI_SEVERE);
+      expect(ok).toBe(false);
+    });
+    expect(result.current.planError).toBe("Validation failed");
 
     await act(async () => {
       const ok = await result.current.buildPlan(TEST_PROFILE, TEST_AQI_SEVERE);
@@ -171,6 +192,16 @@ describe("Custom React Hooks", () => {
 
     const { result } = renderHook(() => useChat(TEST_PROFILE, TEST_AQI_SEVERE, "Summary"));
     expect(result.current.starterQuestions).toHaveLength(3);
+
+    // Adult-only household produces adult walk starter question
+    const { result: adultChat } = renderHook(() =>
+      useChat(
+        { ...TEST_PROFILE, household: { ...TEST_PROFILE.household, kids: 0 } },
+        TEST_AQI_SEVERE,
+        "Summary"
+      )
+    );
+    expect(adultChat.current.starterQuestions[0]).toContain("outdoor walk");
 
     await act(async () => {
       await result.current.askQuestion("Is 4 pm safe?");

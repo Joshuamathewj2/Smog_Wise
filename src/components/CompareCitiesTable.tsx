@@ -100,6 +100,7 @@ export const CompareCitiesTable = React.memo(function CompareCitiesTable({
                   <Button
                     variant="secondary"
                     size="sm"
+                    aria-label={`Load AQI for ${city.name}`}
                     onClick={() => {
                       onSelectCity(city);
                       document

@@ -43,14 +43,7 @@ function hydrateItems(
   });
 }
 
-function ensurePrimaryCommuteSwap(
-  sections: PlanSection[],
-  profile: LifestyleProfile,
-  aqi: AqiData
-): PlanSection[] {
-  const swapsSection = sections.find((s) => s.id === "swaps");
-  if (!swapsSection) return sections;
-
+function collectExistingSwapKinds(sections: PlanSection[]): Set<SwapKind> {
   const existingKinds = new Set<SwapKind>();
   for (const s of sections) {
     for (const item of s.items) {
@@ -59,13 +52,31 @@ function ensurePrimaryCommuteSwap(
       }
     }
   }
+  return existingKinds;
+}
 
-  const preferredPool: SwapKind[] =
-    profile.commute.mode === "car"
-      ? ["car_to_metro", "one_pot_cooking", "batch_errands", "car_to_wfh"]
-      : profile.commute.mode === "bike"
-        ? ["bike_to_metro", "one_pot_cooking", "batch_errands", "bike_to_wfh"]
-        : ["shift_outdoor_window", "one_pot_cooking", "batch_errands", "carpool_school_run"];
+function getPreferredSwapPool(mode: LifestyleProfile["commute"]["mode"]): SwapKind[] {
+  if (mode === "car") return ["car_to_metro", "one_pot_cooking", "batch_errands", "car_to_wfh"];
+  if (mode === "bike") return ["bike_to_metro", "one_pot_cooking", "batch_errands", "bike_to_wfh"];
+  return ["shift_outdoor_window", "one_pot_cooking", "batch_errands", "carpool_school_run"];
+}
+
+function getSignatureCommuteSwap(mode: LifestyleProfile["commute"]["mode"]): SwapKind | null {
+  if (mode === "car") return "car_to_metro";
+  if (mode === "bike") return "bike_to_metro";
+  return null;
+}
+
+function ensurePrimaryCommuteSwap(
+  sections: PlanSection[],
+  profile: LifestyleProfile,
+  aqi: AqiData
+): PlanSection[] {
+  const swapsSection = sections.find((s) => s.id === "swaps");
+  if (!swapsSection) return sections;
+
+  const existingKinds = collectExistingSwapKinds(sections);
+  const preferredPool = getPreferredSwapPool(profile.commute.mode);
 
   let poolIdx = 0;
   for (const item of swapsSection.items) {
@@ -79,13 +90,7 @@ function ensurePrimaryCommuteSwap(
     }
   }
 
-  const signatureSwap: SwapKind | null =
-    profile.commute.mode === "car"
-      ? "car_to_metro"
-      : profile.commute.mode === "bike"
-        ? "bike_to_metro"
-        : null;
-
+  const signatureSwap = getSignatureCommuteSwap(profile.commute.mode);
   if (signatureSwap && !existingKinds.has(signatureSwap)) {
     const meta = getDefaultSwapMetadata(signatureSwap, profile, aqi);
     swapsSection.items.unshift({

@@ -1,3 +1,7 @@
+/**
+ * Live hyperlocal AQI overview section combining HeroAqiCard, pollutant tiles, and 24h chart.
+ */
+
 "use client";
 
 import React from "react";
