@@ -5,10 +5,10 @@ import {
   hydrateCompactPlanFromLlm,
   hydratePlanFromLlm,
   sanitizeNoInventedMetrics,
-} from "@/lib/fallback-plan";
+} from "@/lib/plan";
 import { parseAndValidateCompactPlanJson, parseAndValidatePlanJson } from "@/lib/llm";
 import { ChatRequestSchema, LifestyleProfileSchema, PlanRequestSchema } from "@/lib/schemas";
-import type { AqiData, LifestyleProfile } from "@/lib/types";
+import type { AqiData, LifestyleProfile } from "@/types";
 
 const VALID_PROFILE: LifestyleProfile = {
   city: "Delhi",

@@ -1,14 +1,17 @@
 import React from "react";
 import { AlertTriangle, CheckCircle2, Minus, TrendingDown, TrendingUp } from "lucide-react";
-import type { AqiData } from "@/lib/types";
+import type { AqiData } from "@/types";
 import { AqiBadge } from "./AqiBadge";
 import { getAqiToken } from "./aqi-scale";
 
-interface HeroAqiCardProps {
+export interface HeroAqiCardProps {
   aqi: AqiData;
 }
 
-export function HeroAqiCard({ aqi }: HeroAqiCardProps) {
+/**
+ * Hero US AQI card displaying city reading, 3-hour trend, severity badge, and health alert.
+ */
+export const HeroAqiCard = React.memo(function HeroAqiCard({ aqi }: HeroAqiCardProps) {
   const token = getAqiToken(aqi.category.severity);
   const isHealthy = aqi.category.severity === "good";
 
@@ -113,4 +116,4 @@ export function HeroAqiCard({ aqi }: HeroAqiCardProps) {
       </div>
     </div>
   );
-}
+});

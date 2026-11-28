@@ -1,11 +1,14 @@
 import React from "react";
 
-interface CardProps extends React.HTMLAttributes<HTMLElement> {
+export interface CardProps extends React.HTMLAttributes<HTMLElement> {
   as?: "div" | "section" | "article";
   noPadding?: boolean;
 }
 
-export function Card({
+/**
+ * Base surface container card primitive.
+ */
+export const Card = React.memo(function Card({
   as: Component = "div",
   noPadding = false,
   className = "",
@@ -22,9 +25,9 @@ export function Card({
       {children}
     </Component>
   );
-}
+});
 
-interface CardHeaderProps {
+export interface CardHeaderProps {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   icon?: React.ReactNode;
@@ -33,7 +36,10 @@ interface CardHeaderProps {
   className?: string;
 }
 
-export function CardHeader({
+/**
+ * Standard card header row with optional icon, subtitle, and right-aligned action slot.
+ */
+export const CardHeader = React.memo(function CardHeader({
   title,
   subtitle,
   icon,
@@ -61,4 +67,4 @@ export function CardHeader({
       {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
     </div>
   );
-}
+});

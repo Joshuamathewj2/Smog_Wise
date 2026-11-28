@@ -1,22 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Check, Copy, IndianRupee, Leaf, Share2, Wind } from "lucide-react";
+import { MONTHLY_SMOG_WEEKDAYS } from "@/constants/impact";
 import { sumSelectedImpacts } from "@/lib/impact";
-import type { AqiData, SwapOption } from "@/lib/types";
+import type { AqiData, SwapOption } from "@/types";
 import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
 import { PillBadge } from "./ui/Chip";
 import { StatTile } from "./ui/StatTile";
 
-interface ImpactSummaryCardProps {
+export interface ImpactSummaryCardProps {
   selectedSwaps: SwapOption[];
   totalAvailableSwaps: number;
   aqi: AqiData;
   onShareToCommunity: (summaryText: string, co2Kg: number) => void;
 }
 
-export function ImpactSummaryCard({
+/**
+ * Live quantified Impact Ledger aggregating CO2, PM2.5 exposure, and INR savings from active swaps.
+ */
+export const ImpactSummaryCard = React.memo(function ImpactSummaryCard({
   selectedSwaps,
   totalAvailableSwaps,
   aqi,
@@ -110,13 +114,14 @@ export function ImpactSummaryCard({
           unit="kg/day"
           helper={
             <span className="tabular-nums">
-              ≈ −{(totals.co2SavedKg * 22).toFixed(1)} kg over 22 winter smog weekdays
+              ≈ −{(totals.co2SavedKg * MONTHLY_SMOG_WEEKDAYS).toFixed(1)} kg over{" "}
+              {MONTHLY_SMOG_WEEKDAYS} winter smog weekdays
             </span>
           }
         />
 
         <StatTile
-          icon={<Wind className="h-4 w-4 text-primary" strokeWidth={1.75} />}
+          icon={<Wind className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />}
           label="PM2.5 Exposure Avoided"
           value={`−${totals.pm25AvoidedUg.toFixed(1)}`}
           unit="µg"
@@ -130,13 +135,16 @@ export function ImpactSummaryCard({
         />
 
         <StatTile
-          icon={<IndianRupee className="h-4 w-4 text-primary" strokeWidth={1.75} />}
+          icon={
+            <IndianRupee className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
+          }
           label="Net Money Saved"
           value={`₹${totals.moneySavedInr}`}
           unit="/day"
           helper={
             <span className="tabular-nums">
-              Net after est. transit fares (≈ ₹{(totals.moneySavedInr * 22).toLocaleString("en-IN")}
+              Net after est. transit fares (≈ ₹
+              {(totals.moneySavedInr * MONTHLY_SMOG_WEEKDAYS).toLocaleString("en-IN")}
               /month)
             </span>
           }
@@ -144,4 +152,4 @@ export function ImpactSummaryCard({
       </div>
     </Card>
   );
-}
+});

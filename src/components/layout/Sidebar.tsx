@@ -43,14 +43,17 @@ export const SETTINGS_NAV_ITEM: NavItemConfig = {
   icon: Settings,
 };
 
-interface SidebarProps {
+export interface SidebarProps {
   activeSection: NavSectionId;
   onNavigate: (id: NavSectionId) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
-export function Sidebar({
+/**
+ * Responsive navigation sidebar (desktop fixed rail, mobile slide-over drawer, and bottom tabs).
+ */
+export const Sidebar = React.memo(function Sidebar({
   activeSection,
   onNavigate,
   mobileOpen,
@@ -183,4 +186,4 @@ export function Sidebar({
       </nav>
     </>
   );
-}
+});

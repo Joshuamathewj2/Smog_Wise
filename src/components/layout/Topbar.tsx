@@ -5,7 +5,7 @@ import { Info, Menu, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { PillBadge } from "@/components/ui/Chip";
 
-interface TopbarProps {
+export interface TopbarProps {
   lastUpdatedLabel: string;
   isFallback?: boolean;
   refreshing: boolean;
@@ -14,7 +14,10 @@ interface TopbarProps {
   onInfoClick: () => void;
 }
 
-export function Topbar({
+/**
+ * Sticky application header displaying live telemetry status, last-updated time, and refresh action.
+ */
+export const Topbar = React.memo(function Topbar({
   lastUpdatedLabel,
   isFallback = false,
   refreshing,
@@ -90,4 +93,4 @@ export function Topbar({
       </div>
     </header>
   );
-}
+});

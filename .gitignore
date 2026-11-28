@@ -52,5 +52,6 @@ docs/
 inputs/
 skills/
 submission/
+scripts/
 __pycache__/
 *.pyc

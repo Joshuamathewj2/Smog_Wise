@@ -1,34 +1,45 @@
+/**
+ * City search bar with autocomplete dropdown, geolocation trigger, and quick-pick presets.
+ */
+
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { AlertTriangle, Loader2, MapPin, Navigation, Search, X } from "lucide-react";
-import { PRESET_SMOG_CITIES } from "@/lib/aqi";
-import type { CityResult } from "@/lib/types";
+import { PRESET_SMOG_CITIES } from "@/constants/aqi";
+import { useCitySearch, useGeolocation } from "@/hooks";
+import type { CityResult } from "@/types";
 import { Button } from "./ui/Button";
 import { Chip } from "./ui/Chip";
 import { Input } from "./ui/Input";
 
-interface CitySearchProps {
+export interface CitySearchProps {
   selectedCity: CityResult | null;
   onSelectCity: (city: CityResult) => void;
   loadingAqi: boolean;
 }
 
-export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearchProps) {
-  const [query, setQuery] = useState(selectedCity?.name ?? "");
-  const [results, setResults] = useState<CityResult[]>([]);
-  const [open, setOpen] = useState(false);
-  const [searching, setSearching] = useState(false);
-  const [geoLoading, setGeoLoading] = useState(false);
-  const [geoError, setGeoError] = useState<string | null>(null);
-  const [searchError, setSearchError] = useState<string | null>(null);
+/**
+ * Allows searching any global city, detecting browser location, or picking a preset smog city.
+ */
+export const CitySearch = React.memo(function CitySearch({
+  selectedCity,
+  onSelectCity,
+  loadingAqi,
+}: CitySearchProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (selectedCity?.name) {
-      setQuery(selectedCity.name);
-    }
-  }, [selectedCity?.name]);
+  const {
+    query,
+    results,
+    open,
+    searching,
+    searchError,
+    setQuery,
+    setOpen,
+    clearSearch,
+    submitManualSearch,
+  } = useCitySearch(selectedCity?.name);
+  const { geoLoading, geoError, clearGeoError, detectLocation } = useGeolocation();
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -36,111 +47,30 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
         setOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed.length < 2 || trimmed.toLowerCase() === selectedCity?.name.toLowerCase()) {
-      setResults([]);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      setSearchError(null);
-      try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(trimmed)}`);
-        const data = await res.json();
-        if (!res.ok) {
-          setSearchError(data.error || "Could not search cities");
-          setResults([]);
-        } else {
-          setResults(data.results || []);
-          setOpen(true);
-        }
-      } catch {
-        setSearchError("Network error while searching cities. Try a quick-pick city below.");
-        setResults([]);
-      } finally {
-        setSearching(false);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
       }
-    }, 300);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [setOpen]);
 
-    return () => clearTimeout(timer);
-  }, [query, selectedCity?.name]);
-
-  const handleGeolocate = () => {
-    setGeoError(null);
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGeoError("Browser location is unavailable. Please search for your city above.");
-      return;
-    }
-
-    setGeoLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          const res = await fetch(`/api/geocode?lat=${latitude}&lon=${longitude}`);
-          const data = await res.json();
-          const place: CityResult = data.results?.[0] ?? {
-            id: `${latitude},${longitude}`,
-            name: `Current Location`,
-            country: "",
-            lat: latitude,
-            lon: longitude,
-          };
-          onSelectCity(place);
-          setQuery(place.name);
-          setOpen(false);
-        } catch {
-          setGeoError("Could not resolve coordinates. Try typing your city name.");
-        } finally {
-          setGeoLoading(false);
-        }
-      },
-      (err) => {
-        setGeoLoading(false);
-        if (err.code === err.PERMISSION_DENIED) {
-          setGeoError("Location permission denied — no problem, type any city or tap a quick pick.");
-        } else {
-          setGeoError("Could not detect location. Type your city name instead.");
-        }
-      },
-      { timeout: 8000 }
-    );
+  const handleManualSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitManualSearch(onSelectCity);
   };
 
-  const handleManualSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setSearchError("Enter at least 2 letters of a city name (e.g., Delhi).");
-      return;
-    }
-    if (results.length > 0) {
-      onSelectCity(results[0]);
+  const handleGeolocate = () => {
+    detectLocation((place) => {
+      onSelectCity(place);
+      setQuery(place.name);
       setOpen(false);
-      return;
-    }
-    setSearching(true);
-    setSearchError(null);
-    try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(trimmed)}`);
-      const data = await res.json();
-      if (data.results?.length > 0) {
-        onSelectCity(data.results[0]);
-        setOpen(false);
-      } else {
-        setSearchError(`No city found for "${trimmed}". Try a nearby major city.`);
-      }
-    } catch {
-      setSearchError("City search unavailable right now. Choose a quick-pick city below.");
-    } finally {
-      setSearching(false);
-    }
+    });
   };
 
   return (
@@ -156,7 +86,7 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setSearchError(null);
+              clearGeoError();
             }}
             onFocus={() => {
               if (results.length > 0) setOpen(true);
@@ -169,14 +99,10 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
                 <button
                   type="button"
                   aria-label="Clear city search"
-                  onClick={() => {
-                    setQuery("");
-                    setResults([]);
-                    setOpen(false);
-                  }}
+                  onClick={clearSearch}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
                 >
-                  <X className="h-4 w-4" strokeWidth={1.75} />
+                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               ) : undefined
             }
@@ -189,7 +115,7 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
               className="absolute z-30 mt-2 w-full divide-y divide-border overflow-hidden rounded-tile border border-border bg-surface shadow-card"
             >
               {results.map((city) => (
-                <li key={city.id}>
+                <li key={city.id} role="option" aria-selected={selectedCity?.id === city.id}>
                   <button
                     type="button"
                     onClick={() => {
@@ -200,7 +126,7 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
                     className="flex h-12 w-full items-center justify-between px-4 text-left text-sm transition-colors hover:bg-surface-hover"
                   >
                     <span className="flex items-center gap-2.5 font-medium text-ink">
-                      <MapPin className="h-4 w-4 text-primary" strokeWidth={1.75} />
+                      <MapPin className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
                       <span>
                         {city.name}
                         {city.admin1 ? `, ${city.admin1}` : ""}
@@ -234,9 +160,9 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
             className="w-full sm:w-auto"
           >
             {geoLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Navigation className="h-4 w-4" strokeWidth={1.75} />
+              <Navigation className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             )}
             <span>Use My Location</span>
           </Button>
@@ -246,9 +172,10 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
       {(searchError || geoError) && (
         <div
           role="alert"
+          aria-live="assertive"
           className="flex items-center gap-2 rounded-tile border border-border bg-warning-bg px-3.5 py-2.5 text-sm font-medium text-warning-text"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{searchError || geoError}</span>
         </div>
       )}
@@ -261,11 +188,12 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
             <Chip
               key={city.id}
               selected={active}
+              aria-pressed={active}
               onClick={() => {
                 onSelectCity(city);
                 setQuery(city.name);
                 setOpen(false);
-                setSearchError(null);
+                clearGeoError();
               }}
             >
               {city.name}
@@ -275,4 +203,4 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
       </div>
     </div>
   );
-}
+});

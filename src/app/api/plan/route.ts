@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchAirQuality } from "@/lib/aqi";
-import { buildDeterministicFallbackPlan, hydrateCompactPlanFromLlm } from "@/lib/fallback-plan";
 import { generateCompactPlan } from "@/lib/llm";
+import { buildDeterministicFallbackPlan, hydrateCompactPlanFromLlm } from "@/lib/plan";
 import { PlanRequestSchema } from "@/lib/schemas";
 
 export async function POST(req: NextRequest) {

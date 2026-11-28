@@ -14,7 +14,7 @@ import {
   computeSwapImpact,
   sumSelectedImpacts,
 } from "@/lib/impact";
-import type { AqiData, LifestyleProfile, SwapOption } from "@/lib/types";
+import type { AqiData, LifestyleProfile, SwapOption } from "@/types";
 
 const SAMPLE_PROFILE: LifestyleProfile = {
   city: "Delhi",

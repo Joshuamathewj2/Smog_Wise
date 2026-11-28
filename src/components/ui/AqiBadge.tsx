@@ -1,7 +1,7 @@
 import React from "react";
 import { type AqiSeverity, getAqiToken, severityFromUsAqi } from "./aqi-scale";
 
-interface AqiBadgeProps {
+export interface AqiBadgeProps {
   severity?: AqiSeverity;
   aqiUS?: number;
   label?: string;
@@ -9,7 +9,10 @@ interface AqiBadgeProps {
   className?: string;
 }
 
-export function AqiBadge({
+/**
+ * Displays a color + text AQI severity badge (never conveying level by color alone).
+ */
+export const AqiBadge = React.memo(function AqiBadge({
   severity,
   aqiUS,
   label,
@@ -40,4 +43,4 @@ export function AqiBadge({
       <span>{displayLabel}</span>
     </span>
   );
-}
+});

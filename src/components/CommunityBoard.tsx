@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Plus, ThumbsUp, Users } from "lucide-react";
-import type { CommunityTip } from "@/lib/types";
+import { COMMUNITY_CATEGORY_LABELS } from "@/constants/defaults";
+import type { CommunityTip, CommunityTipCategory, NewCommunityTipInput } from "@/types";
 import { Button } from "./ui/Button";
 import { CardHeader } from "./ui/Card";
 import { PillBadge } from "./ui/Chip";
@@ -16,23 +17,24 @@ import {
   TableRow,
 } from "./ui/Table";
 
-interface CommunityBoardProps {
+export interface CommunityBoardProps {
   city: string;
   tips: CommunityTip[];
-  onAddTip: (tip: Omit<CommunityTip, "id" | "createdAt" | "isExample" | "upvotes">) => void;
+  onAddTip: (tip: NewCommunityTipInput) => void;
   onUpvote: (id: string) => void;
 }
 
-const CATEGORY_LABELS: Record<CommunityTip["category"], string> = {
-  carpool: "Colony Carpool",
-  "indoor-hack": "Indoor Hack",
-  "school-timing": "School Run",
-  "errand-batch": "Errand Batch",
-};
-
-export function CommunityBoard({ city, tips, onAddTip, onUpvote }: CommunityBoardProps) {
+/**
+ * Tabular neighborhood & colony smog action wall with anonymous local posting and upvoting.
+ */
+export const CommunityBoard = React.memo(function CommunityBoard({
+  city,
+  tips,
+  onAddTip,
+  onUpvote,
+}: CommunityBoardProps) {
   const [colony, setColony] = useState("");
-  const [category, setCategory] = useState<CommunityTip["category"]>("carpool");
+  const [category, setCategory] = useState<CommunityTipCategory>("carpool");
   const [tipText, setTipText] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -125,7 +127,7 @@ export function CommunityBoard({ city, tips, onAddTip, onUpvote }: CommunityBoar
               <div className="text-xs text-ink-secondary">{item.city}</div>
             </TableCell>
             <TableCell className="whitespace-nowrap">
-              <PillBadge tone="success">{CATEGORY_LABELS[item.category]}</PillBadge>
+              <PillBadge tone="success">{COMMUNITY_CATEGORY_LABELS[item.category]}</PillBadge>
             </TableCell>
             <TableCell className="min-w-[280px] max-w-xl">
               <p className="text-sm leading-relaxed text-ink">{item.tip}</p>
@@ -154,4 +156,4 @@ export function CommunityBoard({ city, tips, onAddTip, onUpvote }: CommunityBoar
       </TableBody>
     </TableCard>
   );
-}
+});

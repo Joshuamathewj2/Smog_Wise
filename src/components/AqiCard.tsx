@@ -1,14 +1,15 @@
 "use client";
 
+import React from "react";
 import { AlertTriangle, Clock, CloudFog, Gauge, RefreshCw, Sun, Wind } from "lucide-react";
-import type { AqiData } from "@/lib/types";
+import type { AqiData } from "@/types";
 import { Button } from "./ui/Button";
 import { Card, CardHeader } from "./ui/Card";
 import { HeroAqiCard } from "./ui/HeroAqiCard";
 import { HourlyAqiChart } from "./ui/HourlyAqiChart";
 import { HighlightTile, StatTile } from "./ui/StatTile";
 
-interface AqiCardProps {
+export interface AqiCardProps {
   aqi: AqiData;
   onRefresh: () => void;
   refreshing: boolean;
@@ -23,7 +24,10 @@ function formatAgeMinutes(timestampIso: string): string {
   return `${hrs} hr ago`;
 }
 
-export function AqiCard({ aqi, onRefresh, refreshing }: AqiCardProps) {
+/**
+ * Displays the Hero AQI summary, 3 key pollutant tiles, best/peak highlights, and 24h dispersion curve.
+ */
+export const AqiCard = React.memo(function AqiCard({ aqi, onRefresh, refreshing }: AqiCardProps) {
   const ageText = formatAgeMinutes(aqi.timestamp);
 
   return (
@@ -126,4 +130,4 @@ export function AqiCard({ aqi, onRefresh, refreshing }: AqiCardProps) {
       <HourlyAqiChart aqi={aqi} ageText={ageText} />
     </section>
   );
-}
+});

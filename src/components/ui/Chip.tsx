@@ -1,10 +1,13 @@
 import React from "react";
 
-interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   selected?: boolean;
 }
 
-export function Chip({
+/**
+ * Interactive selectable pill chip button.
+ */
+export const Chip = React.memo(function Chip({
   selected = false,
   className = "",
   type = "button",
@@ -14,7 +17,7 @@ export function Chip({
   return (
     <button
       type={type}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+      className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
         selected
           ? "border-primary bg-primary text-white"
           : "border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink"
@@ -24,9 +27,9 @@ export function Chip({
       {children}
     </button>
   );
-}
+});
 
-interface PillBadgeProps {
+export interface PillBadgeProps {
   tone?: "neutral" | "success" | "warning" | "primary";
   dot?: boolean;
   children: React.ReactNode;
@@ -40,7 +43,10 @@ const TONE_CLASSES: Record<NonNullable<PillBadgeProps["tone"]>, string> = {
   primary: "bg-primary text-white",
 };
 
-export function PillBadge({
+/**
+ * Compact status or metric pill badge.
+ */
+export const PillBadge = React.memo(function PillBadge({
   tone = "neutral",
   dot = false,
   children,
@@ -65,4 +71,4 @@ export function PillBadge({
       {children}
     </span>
   );
-}
+});

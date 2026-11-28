@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { applyChatGuardrails, buildFallbackChatAnswer } from "@/lib/fallback-plan";
+import { MEDICAL_DISCLAIMER } from "@/constants/prompts";
 import { generateGroundedChatReply } from "@/lib/llm";
-import { MEDICAL_DISCLAIMER } from "@/lib/prompts";
+import { applyChatGuardrails, buildFallbackChatAnswer } from "@/lib/plan";
 import { ChatRequestSchema } from "@/lib/schemas";
-import type { ChatResponsePayload } from "@/lib/types";
+import type { ChatResponsePayload } from "@/types";
 
 export async function POST(req: NextRequest) {
   let body: unknown;

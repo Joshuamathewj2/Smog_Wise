@@ -10,7 +10,7 @@ interface TableCardProps {
   className?: string;
 }
 
-export function TableCard({
+export const TableCard = React.memo(function TableCard({
   id,
   ariaLabel,
   header,
@@ -33,7 +33,7 @@ export function TableCard({
       {footer && <div className="border-t border-border bg-surface-subtle/60 p-6">{footer}</div>}
     </Card>
   );
-}
+});
 
 export function TableHead({ children }: { children: React.ReactNode }) {
   return (

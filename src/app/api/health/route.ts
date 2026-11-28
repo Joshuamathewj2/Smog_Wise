@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { resolveLlmCandidates } from "@/lib/llm";
+import { resolveLlmProviders } from "@/lib/llm";
 
 export async function GET() {
-  const candidates = resolveLlmCandidates().map((c) => `${c.provider}/${c.modelName}`);
+  const candidates = resolveLlmProviders().map((c) => `${c.provider}/${c.modelName}`);
   return NextResponse.json({
     status: "ok",
     app: "SmogWise",

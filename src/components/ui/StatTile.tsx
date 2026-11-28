@@ -1,6 +1,6 @@
 import React from "react";
 
-interface StatTileProps {
+export interface StatTileProps {
   icon: React.ReactNode;
   label: string;
   value: React.ReactNode;
@@ -9,7 +9,10 @@ interface StatTileProps {
   className?: string;
 }
 
-export function StatTile({
+/**
+ * Compact KPI metric tile with icon, value, unit, and optional helper text.
+ */
+export const StatTile = React.memo(function StatTile({
   icon,
   label,
   value,
@@ -38,9 +41,9 @@ export function StatTile({
       {helper && <div className="mt-1.5 text-xs text-ink-secondary">{helper}</div>}
     </div>
   );
-}
+});
 
-interface HighlightTileProps {
+export interface HighlightTileProps {
   variant: "best" | "neutral";
   icon: React.ReactNode;
   label: string;
@@ -49,7 +52,10 @@ interface HighlightTileProps {
   className?: string;
 }
 
-export function HighlightTile({
+/**
+ * Highlighted callout tile used for Best Outdoor Window and Peak Smog Hour summaries.
+ */
+export const HighlightTile = React.memo(function HighlightTile({
   variant,
   icon,
   label,
@@ -104,4 +110,4 @@ export function HighlightTile({
       </div>
     </div>
   );
-}
+});

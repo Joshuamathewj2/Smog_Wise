@@ -1,6 +1,7 @@
-import type { AqiData } from "@/lib/types";
+import { PM25_SEVERITY_THRESHOLDS } from "@/constants/aqi";
+import type { AqiSeverity } from "@/types";
 
-export type AqiSeverity = AqiData["category"]["severity"];
+export type { AqiSeverity };
 
 export interface AqiThemeToken {
   severity: AqiSeverity;
@@ -99,14 +100,15 @@ export function severityFromUsAqi(aqiUS: number): AqiSeverity {
  * so hourly PM2.5 dispersion bars also use the unified 6-step AQI color scale.
  */
 export function severityFromPm25(pm25: number): AqiSeverity {
-  if (pm25 <= 12.0) return "good";
-  if (pm25 <= 35.4) return "moderate";
-  if (pm25 <= 55.4) return "sensitive";
-  if (pm25 <= 150.4) return "unhealthy";
-  if (pm25 <= 250.4) return "very-unhealthy";
+  for (const tier of PM25_SEVERITY_THRESHOLDS) {
+    if (pm25 <= tier.maxPm25) return tier.severity;
+  }
   return "hazardous";
 }
 
+/**
+ * Returns the visual theme token associated with an AQI severity tier.
+ */
 export function getAqiToken(severity: AqiSeverity): AqiThemeToken {
   return AQI_TOKENS[severity] ?? AQI_TOKENS.moderate;
 }

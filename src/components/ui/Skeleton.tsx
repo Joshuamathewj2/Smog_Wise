@@ -1,11 +1,11 @@
 import React from "react";
 import { Card } from "./Card";
 
-export function Skeleton({ className = "" }: { className?: string }) {
+export const Skeleton = React.memo(function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden="true" className={`skeleton-shimmer rounded-tile ${className}`} />;
-}
+});
 
-export function AqiDashboardSkeleton() {
+export const AqiDashboardSkeleton = React.memo(function AqiDashboardSkeleton() {
   return (
     <div role="status" aria-label="Loading live air quality" className="space-y-6">
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[2fr_3fr]">
@@ -51,9 +51,9 @@ export function AqiDashboardSkeleton() {
       </Card>
     </div>
   );
-}
+});
 
-export function PlanSkeleton({ city }: { city: string }) {
+export const PlanSkeleton = React.memo(function PlanSkeleton({ city }: { city: string }) {
   return (
     <div
       role="status"
@@ -82,4 +82,4 @@ export function PlanSkeleton({ city }: { city: string }) {
       </Card>
     </div>
   );
-}
+});

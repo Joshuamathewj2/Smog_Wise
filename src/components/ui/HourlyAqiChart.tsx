@@ -2,16 +2,22 @@
 
 import React, { useState } from "react";
 import { Clock, Database } from "lucide-react";
-import type { AqiData, HourlyAqiPoint } from "@/lib/types";
+import type { AqiData, HourlyAqiPoint } from "@/types";
 import { Card } from "./Card";
 import { AQI_LEGEND_ORDER, AQI_TOKENS, getAqiToken, severityFromPm25 } from "./aqi-scale";
 
-interface HourlyAqiChartProps {
+export interface HourlyAqiChartProps {
   aqi: AqiData;
   ageText: string;
 }
 
-export function HourlyAqiChart({ aqi, ageText }: HourlyAqiChartProps) {
+/**
+ * Interactive 24-hour PM2.5 dispersion curve highlighting the cleanest daytime outdoor window.
+ */
+export const HourlyAqiChart = React.memo(function HourlyAqiChart({
+  aqi,
+  ageText,
+}: HourlyAqiChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const points: HourlyAqiPoint[] = aqi.hourly.slice(0, 24);
@@ -216,4 +222,4 @@ export function HourlyAqiChart({ aqi, ageText }: HourlyAqiChartProps) {
       </div>
     </Card>
   );
-}
+});
