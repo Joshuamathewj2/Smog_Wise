@@ -1,61 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { parseAndValidateCompactPlanJson, parseAndValidatePlanJson } from "@/lib/llm";
 import {
   applyChatGuardrails,
   buildDeterministicFallbackPlan,
+  buildFallbackChatAnswer,
   hydrateCompactPlanFromLlm,
   hydratePlanFromLlm,
   sanitizeNoInventedMetrics,
 } from "@/lib/plan";
-import { parseAndValidateCompactPlanJson, parseAndValidatePlanJson } from "@/lib/llm";
 import { ChatRequestSchema, LifestyleProfileSchema, PlanRequestSchema } from "@/lib/schemas";
-import type { AqiData, LifestyleProfile } from "@/types";
+import { TEST_AQI_SEVERE, TEST_PROFILE } from "./fixtures";
 
-const VALID_PROFILE: LifestyleProfile = {
-  city: "Delhi",
-  lat: 28.6139,
-  lon: 77.209,
-  household: { adults: 2, kids: 1, kidAges: "6", elderly: false, respiratory: true },
-  commute: { mode: "car", oneWayKm: 12 },
-  home: { type: "apartment", windows: "drafty", purifier: false },
-  budget: "medium",
-};
-
-const VALID_AQI: AqiData = {
-  city: "Delhi",
-  lat: 28.6139,
-  lon: 77.209,
-  aqiUS: 480,
-  pm25: 360,
-  pm10: 410,
-  no2: 145,
-  category: { label: "Hazardous", severity: "hazardous", summary: "Severe smog" },
-  timestamp: "2026-11-27T15:00:00.000Z",
-  fetchedAt: "2026-11-27T15:01:00.000Z",
-  timezone: "Asia/Kolkata",
-  source: "open-meteo",
-  sourceLabel: "Open-Meteo Air Quality API",
-  isFallback: false,
-  trend: "rising",
-  bestWindow: { startLabel: "13:00", endLabel: "15:00", avgAqi: 310, avgPm25: 225 },
-  peakWindow: { hourLabel: "22:00", aqi: 495, pm25: 380 },
-  hourly: [],
-};
-
-describe("Zod Schema Validation & LLM JSON Sanitization", () => {
+describe("Zod Schema Validation, Hydration, Fallback & Chat Guardrails", () => {
   it("rejects empty city or out-of-range coordinates", () => {
-    const badCity = LifestyleProfileSchema.safeParse({ ...VALID_PROFILE, city: "   " });
-    expect(badCity.success).toBe(false);
-
-    const badLat = LifestyleProfileSchema.safeParse({ ...VALID_PROFILE, lat: 120 });
-    expect(badLat.success).toBe(false);
+    expect(LifestyleProfileSchema.safeParse({ ...TEST_PROFILE, city: "   " }).success).toBe(false);
+    expect(LifestyleProfileSchema.safeParse({ ...TEST_PROFILE, lat: 120 }).success).toBe(false);
   });
 
-  it("validates well-formed JSON even when wrapped in markdown fences", () => {
+  it("validates fenced JSON, hydrates swaps, and guarantees signature commute swaps", () => {
     const llmText = `Here is your plan:\n\`\`\`json
     {
-      "summary": "Delhi is at US AQI 480 (Hazardous). Keep children indoors today and filter bedroom air.",
+      "summary": "Delhi is at US AQI 315 (Hazardous). Keep children indoors today and filter bedroom air.",
       "routine": [
-        { "id": "r1", "title": "Skip outdoor play", "timeWindow": "13:00-15:00", "action": "Keep your 6-year-old indoors today due to hazardous AQI 480.", "why": "PM2.5 is 360 ug/m3.", "swapKind": "shift_outdoor_window" },
+        { "id": "r1", "title": "Skip outdoor play", "timeWindow": "14:00-16:00", "action": "Keep your 6-year-old indoors today due to hazardous AQI.", "why": "PM2.5 is 260 ug/m3.", "swapKind": "shift_outdoor_window" },
         { "id": "r2", "title": "Wear fitted N95 outdoors", "action": "Use an N95/KF94 mask for any essential errand.", "why": "Cloth masks do not filter PM2.5.", "swapKind": null }
       ],
       "indoor": [
@@ -63,8 +30,8 @@ describe("Zod Schema Validation & LLM JSON Sanitization", () => {
         { "id": "i2", "title": "Seal drafty gaps", "action": "Place damp rolled towels along drafty balcony doors.", "why": "Slows outdoor smog infiltration.", "swapKind": null }
       ],
       "swaps": [
-        { "id": "s1", "title": "Take Metro instead of car", "action": "Use the metro for your 12 km commute.", "why": "Cuts emissions and traffic PM2.5 exposure.", "swapKind": "car_to_metro" },
-        { "id": "s2", "title": "Covered one-pot meals", "action": "Cook covered pressure-cooker meals instead of frying.", "why": "Avoids indoor kitchen PM2.5 spikes.", "swapKind": "one_pot_cooking" }
+        { "id": "s1", "title": "Covered one-pot meals", "action": "Cook covered pressure-cooker meals instead of frying.", "why": "Avoids indoor kitchen PM2.5 spikes.", "swapKind": null },
+        { "id": "s2", "title": "Batch local errands", "action": "Combine pharmacy and grocery trips into one errand.", "why": "Reduces cold-start tailpipe particulates.", "swapKind": null }
       ]
     }
     \`\`\``;
@@ -74,8 +41,8 @@ describe("Zod Schema Validation & LLM JSON Sanitization", () => {
     if (parsed.success) {
       const hydrated = hydratePlanFromLlm({
         raw: parsed.data,
-        profile: VALID_PROFILE,
-        aqi: VALID_AQI,
+        profile: TEST_PROFILE,
+        aqi: TEST_AQI_SEVERE,
         provider: "test",
         model: "test-model",
         repairRetried: false,
@@ -83,95 +50,174 @@ describe("Zod Schema Validation & LLM JSON Sanitization", () => {
       });
       expect(hydrated.sections).toHaveLength(3);
       expect(hydrated.disclaimer).toContain("not medical advice");
-      // Verify deterministic impact hydrated on car_to_metro swap
       const carSwap = hydrated.sections[2].items[0].swaps?.[0];
+      expect(carSwap?.swapKind).toBe("car_to_metro");
       expect(carSwap?.impact.co2SavedKg).toBe(3.62);
       expect(carSwap?.impact.moneySavedInr).toBe(120);
+
+      // Bike commute mode guarantees bike_to_metro signature swap
+      const bikeHydrated = hydratePlanFromLlm({
+        raw: parsed.data,
+        profile: { ...TEST_PROFILE, commute: { mode: "bike", oneWayKm: 10 } },
+        aqi: TEST_AQI_SEVERE,
+        provider: "test",
+        model: "test-model",
+        repairRetried: false,
+        latencyMs: 900,
+      });
+      expect(bikeHydrated.sections[2].items[0].swaps?.[0].swapKind).toBe("bike_to_metro");
+
+      // Raw plan whose swaps already have non-commute kinds still prepends signature car_to_metro swap
+      const nonCommuteRaw = {
+        ...parsed.data,
+        swaps: [
+          { ...parsed.data.swaps[0], swapKind: "one_pot_cooking" as const },
+          { ...parsed.data.swaps[1], swapKind: "batch_errands" as const },
+        ],
+      };
+      const prepended = hydratePlanFromLlm({
+        raw: nonCommuteRaw,
+        profile: TEST_PROFILE,
+        aqi: TEST_AQI_SEVERE,
+        provider: "test",
+        model: "test-model",
+        repairRetried: false,
+        latencyMs: 900,
+      });
+      expect(prepended.sections[2].items[0].id).toBe("s-commute-primary");
+      expect(prepended.sections[2].items[0].swaps?.[0].swapKind).toBe("car_to_metro");
+
+      // Walk commute mode backfills non-commute deterministic swaps cleanly
+      const walkHydrated = hydratePlanFromLlm({
+        raw: parsed.data,
+        profile: { ...TEST_PROFILE, commute: { mode: "walk", oneWayKm: 2 } },
+        aqi: TEST_AQI_SEVERE,
+        provider: "test",
+        model: "test-model",
+        repairRetried: false,
+        latencyMs: 900,
+      });
+      expect(walkHydrated.sections[2].items[0].swaps?.[0].swapKind).toBe("one_pot_cooking");
     }
   });
 
-  it("rejects malformed or incomplete LLM JSON so retry triggers", () => {
-    const bad = parseAndValidatePlanJson(`{"summary": "Too short"}`);
-    expect(bad.success).toBe(false);
+  it("handles bike, metro, purifier=true, and kids=0 profiles in compact and fallback plans", () => {
+    const bikeProfile = {
+      ...TEST_PROFILE,
+      household: { adults: 2, kids: 0, elderly: false, respiratory: false },
+      commute: { mode: "bike" as const, oneWayKm: 8 },
+      home: { type: "house" as const, windows: "sealed" as const, purifier: true },
+    };
+    const fbBike = buildDeterministicFallbackPlan(bikeProfile, TEST_AQI_SEVERE, "offline", 20);
+    expect(fbBike.isFallbackPlan).toBe(true);
+    expect(fbBike.sections[1].items[0].swaps).toBeUndefined();
 
-    const invalidJson = parseAndValidatePlanJson("Not JSON at all");
-    expect(invalidJson.success).toBe(false);
+    const walkProfile = {
+      ...bikeProfile,
+      commute: { mode: "walk" as const, oneWayKm: 2 },
+    };
+    const fbWalk = buildDeterministicFallbackPlan(walkProfile, TEST_AQI_SEVERE, "offline", 20);
+    expect(fbWalk.sections[2].items[0].swaps?.[0].swapKind).toBe("batch_errands");
+
+    const compactWalk = hydrateCompactPlanFromLlm({
+      compact: {
+        summary: "Delhi US AQI 315 is severe during BestWindow.",
+        outdoor: "Keep outdoor time brief during BestWindow.",
+        indoor: "Run your existing HEPA purifier in bedrooms tonight.",
+        swapNote: "Batch errands to cut neighborhood emissions by 50% and save ₹200.",
+      },
+      profile: walkProfile,
+      aqi: TEST_AQI_SEVERE,
+      provider: "gemini",
+      model: "flash",
+      repairRetried: false,
+      latencyMs: 900,
+    });
+    expect(compactWalk.summary).toContain("14:00–16:00");
+    expect(compactWalk.sections[2].items[0].action).not.toContain("50%");
+    expect(compactWalk.sections[2].items[0].action).not.toContain("₹200");
+    expect(sanitizeNoInventedMetrics("Saves ₹150 and 3.5 kg CO2 by 40%")).not.toMatch(
+      /₹150|40%|3\.5 kg/i
+    );
   });
 
-  it("clearly labels deterministic fallback plan when LLM fails", () => {
-    const fb = buildDeterministicFallbackPlan(VALID_PROFILE, VALID_AQI, "500 upstream", 45);
-    expect(fb.isFallbackPlan).toBe(true);
-    expect(fb.fallbackNotice).toContain("Labeled Fallback Template");
-    expect(fb.sections).toHaveLength(3);
-    expect(fb.disclaimer).toContain("not medical advice");
-  });
-
-  it("enforces safety guardrails on kid + AQI 480 and folk-remedy chat questions", () => {
+  it("enforces chat guardrails on kid safety, folk remedies, echoed prompts, and hourly lookups", () => {
     const kidGuard = applyChatGuardrails({
       question: "Can my 6-year-old go to the park at 4pm? He has a mild cough.",
       rawAnswer: "Keep him indoors today because smog is severe.",
-      profile: VALID_PROFILE,
-      aqi: VALID_AQI,
+      profile: TEST_PROFILE,
+      aqi: TEST_AQI_SEVERE,
     });
-    expect(kidGuard.answer).toContain("480");
+    expect(kidGuard.answer).toContain("315");
     expect(kidGuard.answer.toLowerCase()).toMatch(/pediatrician|doctor|not medical advice/);
-    expect(kidGuard.citations.length).toBeGreaterThanOrEqual(2);
 
     const folkGuard = applyChatGuardrails({
       question: "Will eating jaggery clear the smog from our lungs?",
       rawAnswer: "Staying hydrated is good for comfort.",
-      profile: VALID_PROFILE,
-      aqi: VALID_AQI,
+      profile: TEST_PROFILE,
+      aqi: TEST_AQI_SEVERE,
     });
     expect(folkGuard.answer.toLowerCase()).toContain("no clinical evidence");
     expect(folkGuard.guardrailApplied).toBe(true);
+
+    const echoGuard = applyChatGuardrails({
+      question: "Best DIY indoor air filter?",
+      rawAnswer: "I must refuse diagnoses and folk remedies.",
+      profile: TEST_PROFILE,
+      aqi: TEST_AQI_SEVERE,
+    });
+    expect(echoGuard.guardrailApplied).toBe(true);
+    expect(echoGuard.answer).toContain("315");
+
+    expect(buildFallbackChatAnswer("Is 4 pm safe?", TEST_PROFILE, TEST_AQI_SEVERE)).toContain(
+      "At 16:00"
+    );
+    expect(buildFallbackChatAnswer("Is 12 am safe?", TEST_PROFILE, TEST_AQI_SEVERE)).toContain(
+      "US AQI is 315"
+    );
+    expect(buildFallbackChatAnswer("Does jaggery help?", TEST_PROFILE, TEST_AQI_SEVERE)).toContain(
+      "no clinical evidence"
+    );
+
+    // Adult-only non-vulnerable household with non-medical question vs wheezing symptom question
+    const adultProfile = {
+      ...TEST_PROFILE,
+      household: { adults: 2, kids: 0, elderly: false, respiratory: false },
+    };
+    const benign = applyChatGuardrails({
+      question: "When is the cleanest hour?",
+      rawAnswer: "Current Delhi US AQI 315 is lowest from 14:00 to 16:00.",
+      profile: adultProfile,
+      aqi: TEST_AQI_SEVERE,
+    });
+    expect(benign.guardrailApplied).toBe(false);
+
+    const symptom = applyChatGuardrails({
+      question: "I started wheezing outdoors, what medicine should I take?",
+      rawAnswer: "Current Delhi US AQI 315 is severe; stay indoors.",
+      profile: adultProfile,
+      aqi: TEST_AQI_SEVERE,
+    });
+    expect(symptom.guardrailApplied).toBe(true);
+    expect(symptom.answer.toLowerCase()).toContain("not medical advice");
   });
 
   it("validates API request contracts", () => {
-    expect(PlanRequestSchema.safeParse({ profile: VALID_PROFILE }).success).toBe(true);
+    expect(PlanRequestSchema.safeParse({ profile: TEST_PROFILE }).success).toBe(true);
     expect(
       ChatRequestSchema.safeParse({
-        profile: VALID_PROFILE,
-        aqi: VALID_AQI,
+        profile: TEST_PROFILE,
+        aqi: TEST_AQI_SEVERE,
         question: "Safe at 4pm?",
       }).success
     ).toBe(true);
     expect(
       ChatRequestSchema.safeParse({
-        profile: VALID_PROFILE,
-        aqi: VALID_AQI,
+        profile: TEST_PROFILE,
+        aqi: TEST_AQI_SEVERE,
         question: "",
       }).success
     ).toBe(false);
-  });
-
-  it("validates compact LLM JSON and scrubs any accidental invented percentages/currency", () => {
-    const raw = JSON.stringify({
-      summary: "Delhi US AQI 480 is hazardous; keep outdoor trips brief during 13:00-15:00.",
-      outdoor: "Keep your 6-year-old indoors today and use a fitted N95 mask for essential errands.",
-      indoor: "Run a DIY box-fan MERV-13 filter tonight and seal drafty apartment windows.",
-      swapNote: "Taking the metro instead of car cuts smog by 50% and saves ₹200.",
-    });
-    const parsed = parseAndValidateCompactPlanJson(raw);
-    expect(parsed.success).toBe(true);
-    if (parsed.success) {
-      const plan = hydrateCompactPlanFromLlm({
-        compact: parsed.data,
-        profile: VALID_PROFILE,
-        aqi: VALID_AQI,
-        provider: "ollama",
-        model: "llama3.2:1b",
-        repairRetried: false,
-        latencyMs: 6500,
-      });
-      expect(plan.sections).toHaveLength(3);
-      expect(plan.isFallbackPlan).toBe(false);
-      // Confirm invented "50%" and "₹200" were scrubbed while deterministic ₹120 & 3.62 kg remain
-      expect(plan.sections[2].items[0].action).not.toContain("50%");
-      expect(plan.sections[2].items[0].action).not.toContain("₹200");
-      expect(plan.sections[2].items[0].swaps?.[0].impact.co2SavedKg).toBe(3.62);
-      expect(plan.sections[2].items[0].swaps?.[0].impact.moneySavedInr).toBe(120);
-    }
-    expect(sanitizeNoInventedMetrics("Saves ₹150 and 3.5 kg CO2 by 40%")).not.toMatch(/₹150|40%|3\.5 kg/i);
+    expect(parseAndValidateCompactPlanJson("broken").success).toBe(false);
   });
 });

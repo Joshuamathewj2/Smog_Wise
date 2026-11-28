@@ -47,8 +47,23 @@ export function useAqiData(selectedCity: CityResult): UseAqiDataReturn {
   }, []);
 
   useEffect(() => {
-    void loadAqiForCity(selectedCity);
-  }, [selectedCity, loadAqiForCity]);
+    void loadAqiForCity({
+      id: selectedCity.id,
+      name: selectedCity.name,
+      admin1: selectedCity.admin1,
+      country: selectedCity.country,
+      lat: selectedCity.lat,
+      lon: selectedCity.lon,
+    });
+  }, [
+    selectedCity.id,
+    selectedCity.name,
+    selectedCity.admin1,
+    selectedCity.country,
+    selectedCity.lat,
+    selectedCity.lon,
+    loadAqiForCity,
+  ]);
 
   const refreshAqi = useCallback(async () => {
     await loadAqiForCity(selectedCity);
