@@ -1,75 +1,83 @@
-import { NextRequest, NextResponse } from "next/server";
+/**
+ * POST /api/chat — Grounded follow-up Q&A with rate limits, sanitization, and medical guardrails.
+ */
+
+import { NextResponse } from "next/server";
 import { MEDICAL_DISCLAIMER } from "@/constants/prompts";
+import { API_MAX_BODY_BYTES, API_RATE_LIMITS } from "@/constants/security";
 import { generateGroundedChatReply } from "@/lib/llm";
 import { applyChatGuardrails, buildFallbackChatAnswer } from "@/lib/plan";
 import { ChatRequestSchema } from "@/lib/schemas";
+import {
+  sanitizeChatHistory,
+  sanitizeProfile,
+  sanitizePromptInput,
+  withApiGuards,
+} from "@/lib/security";
 import type { ChatResponsePayload } from "@/types";
 
-export async function POST(req: NextRequest) {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON request body" }, { status: 400 });
+export const POST = withApiGuards(
+  {
+    allowedMethods: ["POST"],
+    rateLimit: API_RATE_LIMITS.chat,
+    maxBodyBytes: API_MAX_BODY_BYTES,
+    bodySchema: ChatRequestSchema,
+    invalidBodyMessage: "Invalid chat request payload.",
+  },
+  async ({ body }) => {
+    const profile = sanitizeProfile(body.profile);
+    const question = sanitizePromptInput(body.question, 500);
+    const planSummary = body.planSummary
+      ? sanitizePromptInput(body.planSummary, 1000)
+      : undefined;
+    const history = sanitizeChatHistory(body.history);
+    const { aqi } = body;
+
+    try {
+      const generated = await generateGroundedChatReply({
+        profile,
+        aqi,
+        planSummary,
+        history,
+        question,
+      });
+
+      const guarded = applyChatGuardrails({
+        question,
+        rawAnswer: generated.text,
+        profile,
+        aqi,
+      });
+
+      const payload: ChatResponsePayload = {
+        answer: guarded.answer,
+        citations: guarded.citations,
+        provider: generated.provider,
+        model: generated.model,
+        isFallback: false,
+        guardrailApplied: guarded.guardrailApplied,
+        disclaimer: MEDICAL_DISCLAIMER,
+      };
+      return NextResponse.json(payload);
+    } catch {
+      const fallbackText = buildFallbackChatAnswer(question, profile, aqi);
+      const guarded = applyChatGuardrails({
+        question,
+        rawAnswer: fallbackText,
+        profile,
+        aqi,
+      });
+
+      const payload: ChatResponsePayload = {
+        answer: guarded.answer,
+        citations: guarded.citations,
+        provider: "fallback-template",
+        model: "deterministic-rules-v1",
+        isFallback: true,
+        guardrailApplied: true,
+        disclaimer: MEDICAL_DISCLAIMER,
+      };
+      return NextResponse.json(payload);
+    }
   }
-
-  const parsed = ChatRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      {
-        error: "Invalid chat request payload",
-        details: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
-      },
-      { status: 400 }
-    );
-  }
-
-  const { profile, aqi, planSummary, history, question } = parsed.data;
-
-  try {
-    const generated = await generateGroundedChatReply({
-      profile,
-      aqi,
-      planSummary,
-      history,
-      question,
-    });
-
-    const guarded = applyChatGuardrails({
-      question,
-      rawAnswer: generated.text,
-      profile,
-      aqi,
-    });
-
-    const payload: ChatResponsePayload = {
-      answer: guarded.answer,
-      citations: guarded.citations,
-      provider: generated.provider,
-      model: generated.model,
-      isFallback: false,
-      guardrailApplied: guarded.guardrailApplied,
-      disclaimer: MEDICAL_DISCLAIMER,
-    };
-    return NextResponse.json(payload);
-  } catch {
-    const fallbackText = buildFallbackChatAnswer(question, profile, aqi);
-    const guarded = applyChatGuardrails({
-      question,
-      rawAnswer: fallbackText,
-      profile,
-      aqi,
-    });
-
-    const payload: ChatResponsePayload = {
-      answer: guarded.answer,
-      citations: guarded.citations,
-      provider: "fallback-template",
-      model: "deterministic-rules-v1",
-      isFallback: true,
-      guardrailApplied: true,
-      disclaimer: MEDICAL_DISCLAIMER,
-    };
-    return NextResponse.json(payload);
-  }
-}
+);

@@ -1,34 +1,54 @@
-import { NextRequest, NextResponse } from "next/server";
+/**
+ * GET /api/geocode — Global city search and GPS reverse geocoding with rate limiting & validation.
+ */
+
+import { NextResponse } from "next/server";
+import { API_RATE_LIMITS } from "@/constants/security";
 import { reverseGeocode, searchCities } from "@/lib/aqi";
+import { GeocodeQuerySchema, validateWithSchema, withApiGuards } from "@/lib/security";
 
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const q = searchParams.get("q");
-  const latStr = searchParams.get("lat");
-  const lonStr = searchParams.get("lon");
+export const GET = withApiGuards(
+  {
+    allowedMethods: ["GET"],
+    rateLimit: API_RATE_LIMITS.geocode,
+  },
+  async ({ req }) => {
+    const { searchParams } = new URL(req.url);
+    const latStr = searchParams.get("lat");
+    const lonStr = searchParams.get("lon");
+    const q = searchParams.get("q");
 
-  if (latStr && lonStr) {
-    const lat = Number(latStr);
-    const lon = Number(lonStr);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      return NextResponse.json({ error: "Invalid latitude or longitude" }, { status: 400 });
-    }
-    const place = await reverseGeocode(lat, lon);
-    return NextResponse.json({ results: [place] });
-  }
+    const candidate =
+      latStr !== null || lonStr !== null
+        ? { mode: "reverse" as const, lat: latStr ?? "", lon: lonStr ?? "" }
+        : { mode: "search" as const, q: q ?? "" };
 
-  if (!q || q.trim().length < 2) {
-    return NextResponse.json(
-      { error: "Query parameter 'q' must be at least 2 characters", results: [] },
-      { status: 400 }
+    const parsed = validateWithSchema(
+      GeocodeQuerySchema,
+      candidate,
+      "Provide either valid 'lat'/'lon' coordinates or a query 'q' of at least 2 characters."
     );
-  }
 
-  try {
-    const results = await searchCities(q);
-    return NextResponse.json({ results });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Geocoding service failed";
-    return NextResponse.json({ error: message, results: [] }, { status: 502 });
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { error: parsed.error, details: parsed.details, results: [] },
+        { status: 400 }
+      );
+    }
+
+    if (parsed.data.mode === "reverse") {
+      const place = await reverseGeocode(parsed.data.lat, parsed.data.lon);
+      return NextResponse.json({ results: [place] });
+    }
+
+    try {
+      const results = await searchCities(parsed.data.q);
+      return NextResponse.json({ results });
+    } catch {
+      return NextResponse.json(
+        { error: "Geocoding service temporarily unavailable.", results: [] },
+        { status: 502 }
+      );
+    }
   }
-}
+);

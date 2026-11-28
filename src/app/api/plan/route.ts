@@ -1,59 +1,59 @@
-import { NextRequest, NextResponse } from "next/server";
+/**
+ * POST /api/plan — Zod-validated 3-part daily smog plan with deterministic Impact Engine swaps.
+ */
+
+import { NextResponse } from "next/server";
+import { API_MAX_BODY_BYTES, API_RATE_LIMITS } from "@/constants/security";
 import { fetchAirQuality } from "@/lib/aqi";
 import { generateCompactPlan } from "@/lib/llm";
 import { buildDeterministicFallbackPlan, hydrateCompactPlanFromLlm } from "@/lib/plan";
 import { PlanRequestSchema } from "@/lib/schemas";
+import { sanitizeProfile, withApiGuards } from "@/lib/security";
 
-export async function POST(req: NextRequest) {
-  const t0 = Date.now();
-  let body: unknown;
+export const POST = withApiGuards(
+  {
+    allowedMethods: ["POST"],
+    rateLimit: API_RATE_LIMITS.plan,
+    maxBodyBytes: API_MAX_BODY_BYTES,
+    bodySchema: PlanRequestSchema,
+    invalidBodyMessage: "Invalid profile or AQI payload.",
+  },
+  async ({ body }) => {
+    const t0 = Date.now();
+    const profile = sanitizeProfile(body.profile);
+    const aqi =
+      body.aqi ?? (await fetchAirQuality(profile.lat, profile.lon, profile.city));
 
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON request body" }, { status: 400 });
+    if (body.forceFallback) {
+      const fallback = buildDeterministicFallbackPlan(
+        profile,
+        aqi,
+        "Fallback requested by test flag",
+        Date.now() - t0
+      );
+      return NextResponse.json({ plan: fallback, aqi });
+    }
+
+    try {
+      const generated = await generateCompactPlan(profile, aqi);
+      const plan = hydrateCompactPlanFromLlm({
+        compact: generated.compact,
+        profile,
+        aqi,
+        provider: generated.provider,
+        model: generated.model,
+        repairRetried: generated.repairRetried,
+        latencyMs: Date.now() - t0,
+      });
+      return NextResponse.json({ plan, aqi });
+    } catch {
+      const fallback = buildDeterministicFallbackPlan(
+        profile,
+        aqi,
+        "Upstream AI provider unavailable",
+        Date.now() - t0
+      );
+      return NextResponse.json({ plan: fallback, aqi });
+    }
   }
-
-  const parsed = PlanRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      {
-        error: "Invalid profile or AQI payload",
-        details: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
-      },
-      { status: 400 }
-    );
-  }
-
-  const { profile, forceFallback } = parsed.data;
-  const aqi =
-    parsed.data.aqi ?? (await fetchAirQuality(profile.lat, profile.lon, profile.city));
-
-  if (forceFallback) {
-    const fallback = buildDeterministicFallbackPlan(
-      profile,
-      aqi,
-      "Fallback requested by test flag",
-      Date.now() - t0
-    );
-    return NextResponse.json({ plan: fallback, aqi });
-  }
-
-  try {
-    const generated = await generateCompactPlan(profile, aqi);
-    const plan = hydrateCompactPlanFromLlm({
-      compact: generated.compact,
-      profile,
-      aqi,
-      provider: generated.provider,
-      model: generated.model,
-      repairRetried: generated.repairRetried,
-      latencyMs: Date.now() - t0,
-    });
-    return NextResponse.json({ plan, aqi });
-  } catch (err) {
-    const reason = err instanceof Error ? err.message : "LLM unavailable";
-    const fallback = buildDeterministicFallbackPlan(profile, aqi, reason, Date.now() - t0);
-    return NextResponse.json({ plan: fallback, aqi });
-  }
-}
+);
