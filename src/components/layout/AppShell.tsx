@@ -75,9 +75,21 @@ export function AppShell({
           onInfoClick={() => handleNavigate("settings")}
         />
 
-        <main className="w-full max-w-[1400px] flex-1 space-y-6 px-4 py-6 pb-24 sm:px-6 md:px-8 md:py-8 md:pb-12">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="w-full max-w-[1400px] flex-1 space-y-6 px-4 py-6 pb-24 focus:outline-none sm:px-6 md:px-8 md:py-8 md:pb-8"
+        >
           {children}
         </main>
+
+        <footer
+          aria-label="SmogWise footer"
+          className="w-full max-w-[1400px] border-t border-border px-4 py-4 pb-24 text-xs text-ink-secondary sm:px-6 md:px-8 md:pb-6"
+        >
+          SmogWise · Informational air-quality guidance only (not medical advice) · Open-Meteo AQ +
+          UK DEFRA &amp; US EPA deterministic math.
+        </footer>
       </div>
     </div>
   );

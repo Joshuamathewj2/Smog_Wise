@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import {
   ArrowLeftRight,
   BarChart3,
@@ -59,6 +59,14 @@ export const Sidebar = React.memo(function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseMobile();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
   const renderNavButton = (item: NavItemConfig, forceExpanded = false) => {
     const Icon = item.icon;
     const active = activeSection === item.id;
@@ -103,12 +111,12 @@ export const Sidebar = React.memo(function Sidebar({
             <div className="truncate text-[16px] font-semibold leading-tight tracking-tight text-white">
               SmogWise
             </div>
-            <div className="truncate text-xs text-ink-muted">Air Quality Intelligence</div>
+            <div className="truncate text-xs text-[#9FB3C8]">Air Quality Intelligence</div>
           </div>
         </div>
 
         {/* Main Nav Items */}
-        <nav className="flex-1 space-y-1.5 px-3 py-5">
+        <nav aria-label="Desktop sections" className="flex-1 space-y-1.5 px-3 py-5">
           {PRIMARY_NAV_ITEMS.map((item) => renderNavButton(item, false))}
         </nav>
 
@@ -136,20 +144,20 @@ export const Sidebar = React.memo(function Sidebar({
                   <div className="text-[16px] font-semibold leading-tight text-white">
                     SmogWise
                   </div>
-                  <div className="text-xs text-ink-muted">Air Quality Intelligence</div>
+                  <div className="text-xs text-[#9FB3C8]">Air Quality Intelligence</div>
                 </div>
               </div>
               <button
                 type="button"
                 aria-label="Close navigation menu"
                 onClick={onCloseMobile}
-                className="rounded-lg p-1.5 text-[#9FB3C8] hover:bg-sidebar-hover hover:text-white"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#9FB3C8] hover:bg-sidebar-hover hover:text-white"
               >
-                <X className="h-5 w-5" strokeWidth={1.75} />
+                <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
 
-            <nav className="flex-1 space-y-1.5 px-3 py-5">
+            <nav aria-label="Mobile drawer sections" className="flex-1 space-y-1.5 px-3 py-5">
               {PRIMARY_NAV_ITEMS.map((item) => renderNavButton(item, true))}
             </nav>
 

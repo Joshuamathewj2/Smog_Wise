@@ -60,7 +60,7 @@ export const AboutMethodologyCard = React.memo(function AboutMethodologyCard({
         </p>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-ink-secondary">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-ink-secondary">
         <span>
           Open-source (MIT) · Built with Next.js 14, Vercel AI SDK, Zod &amp; deterministic Impact
           Engine.
@@ -79,7 +79,7 @@ export const AboutMethodologyCard = React.memo(function AboutMethodologyCard({
             </a>
           ))}
         </div>
-      </footer>
+      </div>
     </Card>
   );
 });

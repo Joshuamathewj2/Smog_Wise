@@ -50,7 +50,11 @@ export function TableHeaderCell({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <th className={`px-6 py-3.5 font-semibold ${className}`}>{children}</th>;
+  return (
+    <th scope="col" className={`px-6 py-3.5 font-semibold ${className}`}>
+      {children}
+    </th>
+  );
 }
 
 export function TableBody({ children }: { children: React.ReactNode }) {

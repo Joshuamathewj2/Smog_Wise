@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle, CheckCircle2, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { SEVERE_AQI_ALERT_THRESHOLD } from "@/constants/aqi";
 import type { AqiData } from "@/types";
 import { AqiBadge } from "./AqiBadge";
 import { getAqiToken } from "./aqi-scale";
@@ -14,6 +15,10 @@ export interface HeroAqiCardProps {
 export const HeroAqiCard = React.memo(function HeroAqiCard({ aqi }: HeroAqiCardProps) {
   const token = getAqiToken(aqi.category.severity);
   const isHealthy = aqi.category.severity === "good";
+  const isSevereAlert =
+    aqi.aqiUS > SEVERE_AQI_ALERT_THRESHOLD ||
+    aqi.category.severity === "very-unhealthy" ||
+    aqi.category.severity === "hazardous";
 
   const TrendIcon =
     aqi.trend === "rising" ? TrendingUp : aqi.trend === "falling" ? TrendingDown : Minus;
@@ -88,18 +93,24 @@ export const HeroAqiCard = React.memo(function HeroAqiCard({ aqi }: HeroAqiCardP
         </div>
       </div>
 
-      {/* Bottom: Health Alert Row */}
-      <div className="relative z-10 rounded-tile border border-border bg-surface/90 p-3.5 pl-4">
+      {/* Bottom: Health Alert Row (assertive alert for severe/hazardous smog) */}
+      <div
+        role={isSevereAlert ? "alert" : "status"}
+        aria-live={isSevereAlert ? "assertive" : "polite"}
+        className="relative z-10 rounded-tile border border-border bg-surface/90 p-3.5 pl-4"
+      >
         <div className="flex items-start gap-2.5">
           {isHealthy ? (
             <CheckCircle2
               className="mt-0.5 h-4 w-4 shrink-0 text-success-text"
               strokeWidth={1.75}
+              aria-hidden="true"
             />
           ) : (
             <AlertTriangle
               className="mt-0.5 h-4 w-4 shrink-0 text-alert-text"
               strokeWidth={1.75}
+              aria-hidden="true"
             />
           )}
           <div className="text-sm leading-relaxed">

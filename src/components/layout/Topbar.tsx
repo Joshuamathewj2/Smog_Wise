@@ -26,7 +26,7 @@ export const Topbar = React.memo(function Topbar({
   onInfoClick,
 }: TopbarProps) {
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-surface">
+    <header aria-label="Application header" className="sticky top-0 z-20 border-b border-border bg-surface">
       <div className="flex h-16 w-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 md:px-8">
         {/* Left: Mobile drawer button + Page Title + Live Pill + Subtitle */}
         <div className="flex min-w-0 items-center gap-3">

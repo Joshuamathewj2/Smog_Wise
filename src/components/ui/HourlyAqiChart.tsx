@@ -1,10 +1,16 @@
+/**
+ * 24-hour PM2.5 dispersion curve with decorative SVG overlay, keyboard-accessible bars,
+ * and a visually hidden .sr-only list text twin (WCAG 2.2 AA SC 1.1.1).
+ */
+
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Clock, Database } from "lucide-react";
 import type { AqiData, HourlyAqiPoint } from "@/types";
-import { Card } from "./Card";
 import { AQI_LEGEND_ORDER, AQI_TOKENS, getAqiToken, severityFromPm25 } from "./aqi-scale";
+import { Card } from "./Card";
+import { HourlyBarItem } from "./HourlyBarItem";
 
 export interface HourlyAqiChartProps {
   aqi: AqiData;
@@ -20,9 +26,8 @@ export const HourlyAqiChart = React.memo(function HourlyAqiChart({
 }: HourlyAqiChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const points: HourlyAqiPoint[] = aqi.hourly.slice(0, 24);
+  const points: HourlyAqiPoint[] = useMemo(() => aqi.hourly.slice(0, 24), [aqi.hourly]);
   const rawMax = points.length > 0 ? Math.max(...points.map((p) => p.pm25)) : 300;
-  // Standard visible Y-axis is 0–300; step cleanly if extreme winter haze exceeds 300
   const yCeiling = rawMax <= 300 ? 300 : Math.ceil(rawMax / 100) * 100;
   const yTicks = [
     yCeiling,
@@ -31,17 +36,31 @@ export const HourlyAqiChart = React.memo(function HourlyAqiChart({
     Math.round(yCeiling * 0.25),
     0,
   ];
-
   const bestStartHour = Number.parseInt(aqi.bestWindow.startLabel, 10);
 
+  const sparklinePath = useMemo(() => {
+    if (points.length < 2) return "";
+    return points
+      .map((pt, idx) => {
+        const x = ((idx + 0.5) / points.length) * 1000;
+        const y = 200 - Math.max(4, Math.min(196, (pt.pm25 / yCeiling) * 196));
+        return `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+  }, [points, yCeiling]);
+
   return (
-    <Card id="forecast" as="section" aria-label={`24-hour air quality forecast for ${aqi.city}`} className="scroll-mt-24">
-      {/* Header + Inline Color Legend */}
+    <Card
+      id="forecast"
+      as="section"
+      aria-label={`24-hour air quality forecast for ${aqi.city}`}
+      className="scroll-mt-24"
+    >
       <div className="flex flex-col justify-between gap-3 xl:flex-row xl:items-start">
         <div className="min-w-0">
-          <h3 className="text-card-title text-ink">
+          <h2 className="text-card-title text-ink">
             Today&apos;s Hourly PM2.5 Dispersion Curve (µg/m³)
-          </h3>
+          </h2>
           <p className="mt-0.5 text-sm text-ink-secondary">
             Best outdoor window highlighted in green:{" "}
             <strong className="tabular-nums font-semibold text-ink">
@@ -72,16 +91,25 @@ export const HourlyAqiChart = React.memo(function HourlyAqiChart({
         </div>
       </div>
 
-      {/* Plot Area (horizontally scrollable on <768px) */}
       {points.length > 0 ? (
         <div className="mt-6 overflow-x-auto pb-1">
-          <div
-            className="min-w-[640px]"
-            role="img"
-            aria-label={`Hourly PM2.5 chart for ${aqi.city}, lowest around ${aqi.bestWindow.startLabel} at ${aqi.bestWindow.avgPm25} ug/m3, peaking around ${aqi.peakWindow.hourLabel} at ${aqi.peakWindow.pm25} ug/m3`}
-          >
+          <ul className="sr-only" aria-label={`Hourly AQI and PM2.5 readings for ${aqi.city}`}>
+            {points.map((point) => {
+              const hr = Number.parseInt(point.hourLabel, 10);
+              const isBest =
+                point.hourLabel === aqi.bestWindow.startLabel || hr === (bestStartHour + 1) % 24;
+              const token = getAqiToken(severityFromPm25(point.pm25));
+              return (
+                <li key={point.time}>
+                  {point.hourLabel}: US AQI {point.aqiUS} ({token.label}), PM2.5 {point.pm25} µg/m³
+                  {isBest ? " — Best Outdoor Window" : ""}
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="min-w-[640px]">
             <div className="flex gap-3">
-              {/* Y-Axis Labels */}
               <div
                 aria-hidden="true"
                 className="tabular-nums flex h-52 w-9 shrink-0 flex-col justify-between text-right text-xs text-ink-secondary"
@@ -93,9 +121,7 @@ export const HourlyAqiChart = React.memo(function HourlyAqiChart({
                 ))}
               </div>
 
-              {/* Gridlines + Bars */}
               <div className="relative h-52 flex-1">
-                {/* Light horizontal gridlines */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 flex flex-col justify-between"
@@ -105,81 +131,51 @@ export const HourlyAqiChart = React.memo(function HourlyAqiChart({
                   ))}
                 </div>
 
-                {/* Bars Row */}
+                {sparklinePath && (
+                  <svg
+                    aria-hidden="true"
+                    role="presentation"
+                    viewBox="0 0 1000 200"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+                  >
+                    <path
+                      d={sparklinePath}
+                      fill="none"
+                      stroke="var(--text-primary)"
+                      strokeOpacity="0.22"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+
                 <div className="relative z-10 flex h-full items-end gap-1.5 px-1">
                   {points.map((point, idx) => {
                     const hr = Number.parseInt(point.hourLabel, 10);
                     const isBest =
                       point.hourLabel === aqi.bestWindow.startLabel ||
                       hr === (bestStartHour + 1) % 24;
-                    const sev = severityFromPm25(point.pm25);
-                    const token = getAqiToken(sev);
-                    const barColor = isBest ? "var(--aqi-good)" : token.solidVar;
-                    const heightPct = Math.max(
-                      4,
-                      Math.min(100, Math.round((point.pm25 / yCeiling) * 100))
-                    );
-                    const isHovered = hoveredIdx === idx;
-
                     return (
-                      <div
+                      <HourlyBarItem
                         key={point.time}
-                        tabIndex={0}
-                        onMouseEnter={() => setHoveredIdx(idx)}
-                        onMouseLeave={() => setHoveredIdx(null)}
-                        onFocus={() => setHoveredIdx(idx)}
-                        onBlur={() => setHoveredIdx(null)}
-                        aria-label={`${point.hourLabel}: PM2.5 ${point.pm25} micrograms per cubic meter, US AQI ${point.aqiUS} (${token.label})${isBest ? ", Best Outdoor Window" : ""}`}
-                        className="group relative flex h-full flex-1 flex-col items-center justify-end focus:outline-none"
-                      >
-                        {/* Interactive Hover/Focus Tooltip */}
-                        {isHovered && (
-                          <div
-                            role="tooltip"
-                            className={`pointer-events-none absolute bottom-full z-30 mb-2 w-44 rounded-tile border border-border bg-surface p-2.5 text-xs shadow-card ${
-                              idx < 3
-                                ? "left-0"
-                                : idx > points.length - 4
-                                  ? "right-0"
-                                  : "left-1/2 -translate-x-1/2"
-                            }`}
-                          >
-                            <div className="flex items-center justify-between font-semibold text-ink">
-                              <span className="tabular-nums">{point.hourLabel}</span>
-                              <span
-                                style={{ color: isBest ? "var(--success-text)" : token.badgeTextVar }}
-                              >
-                                {isBest ? "Best Window" : token.shortLabel}
-                              </span>
-                            </div>
-                            <div className="tabular-nums mt-1 text-ink-secondary">
-                              PM2.5: <strong className="text-ink">{point.pm25}</strong> µg/m³
-                            </div>
-                            <div className="tabular-nums text-ink-secondary">
-                              US AQI: <strong className="text-ink">{point.aqiUS}</strong>
-                            </div>
-                          </div>
-                        )}
-
-                        <div
-                          style={{
-                            height: `${heightPct}%`,
-                            backgroundColor: barColor,
-                          }}
-                          className={`w-full rounded-t-[4px] transition-opacity duration-150 group-hover:opacity-85 group-focus-visible:ring-2 group-focus-visible:ring-primary ${
-                            isBest ? "ring-1 ring-aqi-good/50 ring-offset-1" : ""
-                          }`}
-                        />
-                      </div>
+                        point={point}
+                        index={idx}
+                        totalPoints={points.length}
+                        yCeiling={yCeiling}
+                        isBest={isBest}
+                        isHovered={hoveredIdx === idx}
+                        onHoverChange={setHoveredIdx}
+                      />
                     );
                   })}
                 </div>
               </div>
             </div>
 
-            {/* X-Axis Labels every 2 hours (00:00, 02:00 ...) */}
-            <div className="mt-2 flex gap-3">
-              <div className="w-9 shrink-0" aria-hidden="true" />
+            <div aria-hidden="true" className="mt-2 flex gap-3">
+              <div className="w-9 shrink-0" />
               <div className="flex flex-1 px-1">
                 {points.map((point, idx) => (
                   <div key={point.time} className="flex-1 text-center">
@@ -205,16 +201,15 @@ export const HourlyAqiChart = React.memo(function HourlyAqiChart({
         </div>
       )}
 
-      {/* Mandatory Data Source & Timestamp Footer Row */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[13px] text-ink-secondary">
         <span className="inline-flex items-center gap-2">
-          <Database className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
+          <Database className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
           <span>
             <strong className="font-semibold text-ink">Source:</strong> {aqi.sourceLabel}
           </span>
         </span>
         <span className="tabular-nums inline-flex items-center gap-2">
-          <Clock className="h-4 w-4 shrink-0 text-ink-secondary" strokeWidth={1.75} />
+          <Clock className="h-4 w-4 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden="true" />
           <span>
             Measured: {aqi.timestamp} ({ageText}) · TZ {aqi.timezone}
           </span>

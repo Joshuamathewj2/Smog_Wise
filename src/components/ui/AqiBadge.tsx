@@ -1,4 +1,9 @@
+/**
+ * Accessible AQI severity badge pairing semantic icons and text labels with color tokens.
+ */
+
 import React from "react";
+import { AlertOctagon, AlertTriangle, CheckCircle2, Info, ShieldAlert } from "lucide-react";
 import { type AqiSeverity, getAqiToken, severityFromUsAqi } from "./aqi-scale";
 
 export interface AqiBadgeProps {
@@ -9,8 +14,19 @@ export interface AqiBadgeProps {
   className?: string;
 }
 
+const SEVERITY_ICONS: Record<AqiSeverity, React.ReactNode> = {
+  good: <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />,
+  moderate: <Info className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />,
+  sensitive: <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />,
+  unhealthy: <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />,
+  "very-unhealthy": (
+    <ShieldAlert className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+  ),
+  hazardous: <AlertOctagon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />,
+};
+
 /**
- * Displays a color + text AQI severity badge (never conveying level by color alone).
+ * Displays a color + icon + text AQI severity badge (never conveying level by color alone).
  */
 export const AqiBadge = React.memo(function AqiBadge({
   severity,
@@ -32,11 +48,7 @@ export const AqiBadge = React.memo(function AqiBadge({
       }}
       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-semibold leading-none ${className}`}
     >
-      <span
-        aria-hidden="true"
-        style={{ backgroundColor: token.solidVar }}
-        className="h-2 w-2 shrink-0 rounded-full"
-      />
+      {SEVERITY_ICONS[resolvedSeverity]}
       {showValue && typeof aqiUS === "number" && (
         <span className="tabular-nums font-bold">{aqiUS} ·</span>
       )}

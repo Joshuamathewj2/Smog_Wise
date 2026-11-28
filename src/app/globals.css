@@ -17,10 +17,10 @@
   --bg-row-hover: #F8FAF9;
   --border-subtle: #E5EAE8;
 
-  /* Text Hierarchy */
+  /* Text Hierarchy (WCAG 2.2 AA >= 4.5:1 on light surfaces) */
   --text-primary: #0F172A;
   --text-secondary: #475569;
-  --text-muted: #94A3B8;
+  --text-muted: #5F6F82;
 
   /* AQI Scale — Solid, Soft Card Tint (~8-10%), Badge Bg & Darker Text */
   --aqi-good: #16A34A;
@@ -84,10 +84,23 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+    border-radius: 4px;
   }
 }
 
 @layer utilities {
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
@@ -115,7 +128,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto;
+    scroll-behavior: auto !important;
   }
 
   *,
@@ -124,6 +137,7 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 
   .skeleton-shimmer {
