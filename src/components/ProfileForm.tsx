@@ -1,7 +1,11 @@
 "use client";
 
-import { Car, Home, Loader2, ShieldCheck, Sparkles, Users, Wallet } from "lucide-react";
+import { Car, Home, Loader2, ShieldCheck, Users, Wallet } from "lucide-react";
 import type { BudgetTier, CommuteMode, HomeType, LifestyleProfile, WindowSeal } from "@/lib/types";
+import { Button } from "./ui/Button";
+import { Card, CardHeader } from "./ui/Card";
+import { Chip } from "./ui/Chip";
+import { Input } from "./ui/Input";
 
 interface ProfileFormProps {
   profile: LifestyleProfile;
@@ -40,137 +44,114 @@ export function ProfileForm({
     onChange({ ...profile, home: { ...profile.home, ...patch } });
 
   return (
-    <section
-      aria-label="60-second family lifestyle profile"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
-            Step 2 · 60-Second Profile
-          </span>
-          <h2 className="mt-0.5 text-lg font-bold text-slate-900">
-            How does your household live today?
-          </h2>
-          <p className="text-xs text-slate-500">
-            Stored only in your browser (localStorage). Zero accounts, zero tracking.
-          </p>
-        </div>
+    <Card as="section" aria-label="60-second family lifestyle profile">
+      <CardHeader
+        bordered
+        title="How does your household live today?"
+        subtitle="Stored locally in your browser (localStorage). Zero accounts, zero tracking."
+        action={
+          <Button variant="secondary" size="sm" onClick={onLoadDemoPreset}>
+            Load Demo Family (Delhi, 1 kid age 6, 12 km car)
+          </Button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={onLoadDemoPreset}
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100"
-        >
-          Load Demo Family (Delhi, 1 kid age 6, 12 km car)
-        </button>
-      </div>
-
-      <div className="mt-5 grid gap-5 md:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Q1: Household */}
-        <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Users className="h-4 w-4 text-emerald-700" />
-            1. Who is at home?
+        <div className="space-y-4 rounded-tile border border-border bg-surface-subtle p-5">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
+            <Users className="h-4 w-4 text-primary" strokeWidth={1.75} />
+            <span>1. Who is at home?</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block text-xs font-medium text-slate-700">
-              Adults
-              <input
-                type="number"
-                min={1}
-                max={12}
-                value={profile.household.adults}
-                onChange={(e) =>
-                  updateHousehold({ adults: Math.max(1, Math.min(12, Number(e.target.value) || 1)) })
-                }
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900"
-              />
-            </label>
-            <label className="block text-xs font-medium text-slate-700">
-              Children (0–14)
-              <input
-                type="number"
-                min={0}
-                max={10}
-                value={profile.household.kids}
-                onChange={(e) =>
-                  updateHousehold({ kids: Math.max(0, Math.min(10, Number(e.target.value) || 0)) })
-                }
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900"
-              />
-            </label>
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              id="household-adults"
+              label="Adults"
+              type="number"
+              min={1}
+              max={12}
+              value={profile.household.adults}
+              onChange={(e) =>
+                updateHousehold({ adults: Math.max(1, Math.min(12, Number(e.target.value) || 1)) })
+              }
+              className="tabular-nums font-semibold"
+            />
+            <Input
+              id="household-kids"
+              label="Children (0–14)"
+              type="number"
+              min={0}
+              max={10}
+              value={profile.household.kids}
+              onChange={(e) =>
+                updateHousehold({ kids: Math.max(0, Math.min(10, Number(e.target.value) || 0)) })
+              }
+              className="tabular-nums font-semibold"
+            />
           </div>
 
           {profile.household.kids > 0 && (
-            <label className="block text-xs font-medium text-slate-700">
-              Child age(s) (optional, e.g. &quot;6&quot; or &quot;4, 9&quot;)
-              <input
-                type="text"
-                value={profile.household.kidAges ?? ""}
-                onChange={(e) => updateHousehold({ kidAges: e.target.value })}
-                placeholder="e.g., 6"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900"
-              />
-            </label>
+            <Input
+              id="household-kid-ages"
+              label='Child age(s) (optional, e.g. "6" or "4, 9")'
+              type="text"
+              value={profile.household.kidAges ?? ""}
+              onChange={(e) => updateHousehold({ kidAges: e.target.value })}
+              placeholder="e.g., 6"
+            />
           )}
 
-          <div className="flex flex-wrap gap-3 pt-1">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+          <div className="flex flex-wrap gap-4 pt-1">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-ink-secondary">
               <input
                 type="checkbox"
                 checked={profile.household.elderly}
                 onChange={(e) => updateHousehold({ elderly: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                className="h-4 w-4 rounded border-border accent-primary focus:ring-primary/30"
               />
-              Elderly member (65+)
+              <span>Elderly member (65+)</span>
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-ink-secondary">
               <input
                 type="checkbox"
                 checked={profile.household.respiratory}
                 onChange={(e) => updateHousehold({ respiratory: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                className="h-4 w-4 rounded border-border accent-primary focus:ring-primary/30"
               />
-              Asthma / respiratory sensitivity
+              <span>Asthma / respiratory sensitivity</span>
             </label>
           </div>
         </div>
 
         {/* Q2: Commute */}
-        <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Car className="h-4 w-4 text-emerald-700" />
-            2. Primary daily commute
+        <div className="space-y-4 rounded-tile border border-border bg-surface-subtle p-5">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
+            <Car className="h-4 w-4 text-primary" strokeWidth={1.75} />
+            <span>2. Primary daily commute</span>
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Commute mode">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Commute mode">
             {COMMUTE_OPTIONS.map((opt) => {
               const selected = profile.commute.mode === opt.value;
               return (
-                <button
+                <Chip
                   key={opt.value}
-                  type="button"
                   role="radio"
                   aria-checked={selected}
+                  selected={selected}
                   onClick={() => updateCommute({ mode: opt.value })}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                    selected
-                      ? "bg-emerald-800 text-white shadow-sm"
-                      : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-600"
-                  }`}
                 >
                   {opt.label}
-                </button>
+                </Chip>
               );
             })}
           </div>
 
-          <div className="pt-1">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-700">
+          <div className="pt-2">
+            <div className="flex items-center justify-between text-[13px] font-medium text-ink-secondary">
               <label htmlFor="commute-km-range">One-way commute distance</label>
-              <span className="font-mono font-bold text-emerald-900">
+              <span className="tabular-nums font-bold text-ink">
                 {profile.commute.oneWayKm} km ({profile.commute.oneWayKm * 2} km round-trip)
               </span>
             </div>
@@ -182,130 +163,138 @@ export function ProfileForm({
               step={1}
               value={profile.commute.oneWayKm}
               onChange={(e) => updateCommute({ oneWayKm: Number(e.target.value) })}
-              className="mt-2 h-2 w-full cursor-pointer accent-emerald-700"
+              className="mt-2.5 h-2 w-full cursor-pointer accent-primary"
             />
           </div>
         </div>
 
         {/* Q3: Home & Indoor setup */}
-        <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Home className="h-4 w-4 text-emerald-700" />
-            3. Home type & indoor filtration
+        <div className="space-y-4 rounded-tile border border-border bg-surface-subtle p-5">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
+            <Home className="h-4 w-4 text-primary" strokeWidth={1.75} />
+            <span>3. Home type &amp; indoor filtration</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <div className="mb-1 text-xs font-medium text-slate-600">Home type</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {(["apartment", "house"] as HomeType[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => updateHome({ type: t })}
-                    className={`rounded-lg px-2 py-1.5 text-xs font-semibold capitalize transition ${
-                      profile.home.type === t
-                        ? "bg-emerald-800 text-white"
-                        : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-600"
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
+              <div className="mb-1.5 text-[13px] font-medium text-ink-secondary">Home type</div>
+              <div className="grid grid-cols-2 gap-2">
+                {(["apartment", "house"] as HomeType[]).map((t) => {
+                  const active = profile.home.type === t;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => updateHome({ type: t })}
+                      className={`h-10 rounded-control border text-[13px] font-semibold capitalize transition-colors duration-150 ${
+                        active
+                          ? "border-primary bg-primary text-white"
+                          : "border-border bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink"
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <div className="mb-1 text-xs font-medium text-slate-600">Windows</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {(["sealed", "drafty"] as WindowSeal[]).map((w) => (
-                  <button
-                    key={w}
-                    type="button"
-                    onClick={() => updateHome({ windows: w })}
-                    className={`rounded-lg px-2 py-1.5 text-xs font-semibold capitalize transition ${
-                      profile.home.windows === w
-                        ? "bg-emerald-800 text-white"
-                        : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-600"
-                    }`}
-                  >
-                    {w}
-                  </button>
-                ))}
+              <div className="mb-1.5 text-[13px] font-medium text-ink-secondary">Windows</div>
+              <div className="grid grid-cols-2 gap-2">
+                {(["sealed", "drafty"] as WindowSeal[]).map((w) => {
+                  const active = profile.home.windows === w;
+                  return (
+                    <button
+                      key={w}
+                      type="button"
+                      onClick={() => updateHome({ windows: w })}
+                      className={`h-10 rounded-control border text-[13px] font-semibold capitalize transition-colors duration-150 ${
+                        active
+                          ? "border-primary bg-primary text-white"
+                          : "border-border bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink"
+                      }`}
+                    >
+                      {w}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 pt-1 text-xs font-medium text-slate-700">
+          <label className="inline-flex cursor-pointer items-center gap-2 pt-1 text-[13px] font-medium text-ink-secondary">
             <input
               type="checkbox"
               checked={profile.home.purifier}
               onChange={(e) => updateHome({ purifier: e.target.checked })}
-              className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+              className="h-4 w-4 rounded border-border accent-primary focus:ring-primary/30"
             />
-            We already have a HEPA air purifier at home
+            <span>We already have a HEPA air purifier at home</span>
           </label>
         </div>
 
         {/* Q4: Budget & Build Button */}
-        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
+        <div className="flex flex-col justify-between space-y-5 rounded-tile border border-border bg-surface-subtle p-5">
           <div>
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <Wallet className="h-4 w-4 text-emerald-700" />
-              4. Household budget for smog gear
+            <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
+              <Wallet className="h-4 w-4 text-primary" strokeWidth={1.75} />
+              <span>4. Household budget for smog gear</span>
             </div>
-            <div className="mt-2.5 grid grid-cols-3 gap-2">
+            <div className="mt-3 grid grid-cols-3 gap-2">
               {(
                 [
                   { v: "low", label: "Low (DIY)" },
                   { v: "medium", label: "Medium" },
                   { v: "high", label: "Flexible" },
                 ] as Array<{ v: BudgetTier; label: string }>
-              ).map((b) => (
-                <button
-                  key={b.v}
-                  type="button"
-                  onClick={() => onChange({ ...profile, budget: b.v })}
-                  className={`rounded-lg px-2.5 py-2 text-xs font-semibold transition ${
-                    profile.budget === b.v
-                      ? "bg-emerald-800 text-white shadow-sm"
-                      : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-600"
-                  }`}
-                >
-                  {b.label}
-                </button>
-              ))}
+              ).map((b) => {
+                const active = profile.budget === b.v;
+                return (
+                  <button
+                    key={b.v}
+                    type="button"
+                    onClick={() => onChange({ ...profile, budget: b.v })}
+                    className={`h-10 rounded-control border px-2.5 text-[13px] font-semibold transition-colors duration-150 ${
+                      active
+                        ? "border-primary bg-primary text-white"
+                        : "border-border bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink"
+                    }`}
+                  >
+                    {b.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <button
+          <Button
             type="button"
+            variant="primary"
+            size="lg"
             onClick={onSubmit}
             disabled={loadingPlan || disabled}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-emerald-900 disabled:opacity-60"
+            className="w-full"
           >
             {loadingPlan ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Building personalized smog plan...
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                <span>Building personalized smog plan…</span>
               </>
             ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                Build My Daily Smog Plan
-              </>
+              <span>Build My Daily Smog Plan</span>
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
+      <div className="mt-5 flex items-center gap-2 text-xs text-ink-secondary">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
         <span>
           Privacy-first: your profile stays in your browser and is sent ephemerally only when
           generating your plan.
         </span>
       </div>
-    </section>
+    </Card>
   );
 }

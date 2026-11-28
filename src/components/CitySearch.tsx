@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MapPin, Navigation, Search, X } from "lucide-react";
+import { AlertTriangle, Loader2, MapPin, Navigation, Search, X } from "lucide-react";
 import { PRESET_SMOG_CITIES } from "@/lib/aqi";
 import type { CityResult } from "@/lib/types";
+import { Button } from "./ui/Button";
+import { Chip } from "./ui/Chip";
+import { Input } from "./ui/Input";
 
 interface CitySearchProps {
   selectedCity: CityResult | null;
@@ -141,18 +144,14 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
   };
 
   return (
-    <div ref={containerRef} className="space-y-3">
-      <form onSubmit={handleManualSubmit} className="flex flex-col gap-2.5 sm:flex-row">
+    <div ref={containerRef} className="space-y-4">
+      <form onSubmit={handleManualSubmit} className="flex flex-col gap-3 md:flex-row">
         <div className="relative flex-1">
-          <label htmlFor="city-search-input" className="sr-only">
-            Search your city
-          </label>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-          />
-          <input
+          <Input
             id="city-search-input"
+            label="Search your city"
+            hideLabel
+            inputSize="lg"
             type="text"
             value={query}
             onChange={(e) => {
@@ -162,30 +161,32 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
             onFocus={() => {
               if (results.length > 0) setOpen(true);
             }}
-            placeholder="Where does your family live? (e.g., Delhi, Lahore, Beijing, Milan)"
+            placeholder="Search any city worldwide (e.g., Delhi, Lahore, Beijing, Milan)"
             autoComplete="off"
-            className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-10 text-base text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+            leftIcon={<Search className="h-5 w-5" strokeWidth={1.75} />}
+            rightSlot={
+              query ? (
+                <button
+                  type="button"
+                  aria-label="Clear city search"
+                  onClick={() => {
+                    setQuery("");
+                    setResults([]);
+                    setOpen(false);
+                  }}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              ) : undefined
+            }
           />
-          {query && (
-            <button
-              type="button"
-              aria-label="Clear city search"
-              onClick={() => {
-                setQuery("");
-                setResults([]);
-                setOpen(false);
-              }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
 
           {open && results.length > 0 && (
             <ul
               role="listbox"
               aria-label="Matching cities"
-              className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
+              className="absolute z-30 mt-2 w-full divide-y divide-border overflow-hidden rounded-tile border border-border bg-surface shadow-card"
             >
               {results.map((city) => (
                 <li key={city.id}>
@@ -196,14 +197,16 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
                       setQuery(city.name);
                       setOpen(false);
                     }}
-                    className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm hover:bg-emerald-50"
+                    className="flex h-12 w-full items-center justify-between px-4 text-left text-sm transition-colors hover:bg-surface-hover"
                   >
-                    <span className="flex items-center gap-2 font-medium text-slate-900">
-                      <MapPin className="h-4 w-4 text-emerald-700" />
-                      {city.name}
-                      {city.admin1 ? `, ${city.admin1}` : ""}
+                    <span className="flex items-center gap-2.5 font-medium text-ink">
+                      <MapPin className="h-4 w-4 text-primary" strokeWidth={1.75} />
+                      <span>
+                        {city.name}
+                        {city.admin1 ? `, ${city.admin1}` : ""}
+                      </span>
                     </span>
-                    <span className="text-xs text-slate-500">{city.country}</span>
+                    <span className="text-xs text-ink-secondary">{city.country}</span>
                   </button>
                 </li>
               ))}
@@ -211,65 +214,62 @@ export function CitySearch({ selectedCity, onSelectCity, loadingAqi }: CitySearc
           )}
         </div>
 
-        <div className="flex gap-2">
-          <button
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button
             type="submit"
+            variant="primary"
+            size="xl"
             disabled={searching || loadingAqi}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-900 disabled:opacity-60"
+            className="w-full sm:w-auto"
           >
-            {searching || loadingAqi ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Search className="h-4 w-4" />
-            )}
-            Check AQI
-          </button>
+            {searching || loadingAqi ? "Checking…" : "Check AQI"}
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="xl"
             onClick={handleGeolocate}
             disabled={geoLoading || loadingAqi}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm transition hover:border-emerald-700 hover:text-emerald-800 disabled:opacity-60"
+            className="w-full sm:w-auto"
           >
             {geoLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
             ) : (
-              <Navigation className="h-4 w-4" />
+              <Navigation className="h-4 w-4" strokeWidth={1.75} />
             )}
-            <span className="hidden sm:inline">Use my location</span>
-            <span className="sm:hidden">Locate</span>
-          </button>
+            <span>Use My Location</span>
+          </Button>
         </div>
       </form>
 
       {(searchError || geoError) && (
-        <p role="alert" className="text-sm font-medium text-amber-800">
-          {searchError || geoError}
-        </p>
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-tile border border-border bg-warning-bg px-3.5 py-2.5 text-sm font-medium text-warning-text"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+          <span>{searchError || geoError}</span>
+        </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-medium text-slate-600">Quick-pick cities:</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-[13px] font-medium text-ink-secondary">Quick pick:</span>
         {PRESET_SMOG_CITIES.map((city) => {
           const active = selectedCity?.name.toLowerCase() === city.name.toLowerCase();
           return (
-            <button
+            <Chip
               key={city.id}
-              type="button"
+              selected={active}
               onClick={() => {
                 onSelectCity(city);
                 setQuery(city.name);
                 setOpen(false);
                 setSearchError(null);
               }}
-              className={`rounded-full px-3 py-1 font-medium transition ${
-                active
-                  ? "bg-emerald-800 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-600 hover:text-emerald-900"
-              }`}
             >
               {city.name}
-            </button>
+            </Chip>
           );
         })}
       </div>

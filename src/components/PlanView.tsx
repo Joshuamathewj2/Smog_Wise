@@ -15,6 +15,9 @@ import {
   Sun,
 } from "lucide-react";
 import type { DailyPlan, PlanSection, SwapOption } from "@/lib/types";
+import { Button } from "./ui/Button";
+import { Card, CardHeader } from "./ui/Card";
+import { PillBadge } from "./ui/Chip";
 
 interface PlanViewProps {
   plan: DailyPlan;
@@ -23,9 +26,9 @@ interface PlanViewProps {
 }
 
 const SECTION_ICONS: Record<PlanSection["id"], React.ReactNode> = {
-  routine: <Sun className="h-5 w-5 text-emerald-700" />,
-  indoor: <Home className="h-5 w-5 text-emerald-700" />,
-  swaps: <ArrowRightLeft className="h-5 w-5 text-emerald-700" />,
+  routine: <Sun className="h-5 w-5 text-primary" strokeWidth={1.75} />,
+  indoor: <Home className="h-5 w-5 text-primary" strokeWidth={1.75} />,
+  swaps: <ArrowRightLeft className="h-5 w-5 text-primary" strokeWidth={1.75} />,
 };
 
 function SwapCard({
@@ -41,91 +44,88 @@ function SwapCard({
 
   return (
     <div
-      className={`mt-3 rounded-xl border p-3.5 transition ${
+      className={`mt-4 rounded-tile border p-4 transition-colors duration-150 ${
         active
-          ? "border-emerald-600 bg-emerald-50/70 shadow-sm"
-          : "border-slate-200 bg-slate-50/60 hover:border-emerald-300"
+          ? "border-primary bg-success-bg/50"
+          : "border-border bg-surface-subtle"
       }`}
     >
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-emerald-900">
+            <span className="text-xs font-bold uppercase tracking-wide text-ink">
               {swap.from} → {swap.to}
             </span>
-            <span className="text-xs text-slate-500">· {swap.label}</span>
+            <span className="text-xs text-ink-secondary">· {swap.label}</span>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 font-mono text-xs">
+          <div className="tabular-nums flex flex-wrap gap-2 text-xs">
             {swap.impact.co2SavedKg > 0 && (
-              <span className="rounded-md bg-emerald-900/10 px-2 py-0.5 font-semibold text-emerald-950">
-                −{swap.impact.co2SavedKg} kg CO₂
-              </span>
+              <PillBadge tone="success">−{swap.impact.co2SavedKg} kg CO₂</PillBadge>
             )}
             {swap.impact.pm25AvoidedUg > 0 && (
-              <span className="rounded-md bg-sky-900/10 px-2 py-0.5 font-semibold text-sky-950">
+              <PillBadge tone="neutral">
                 −{swap.impact.pm25AvoidedUg} µg PM2.5
                 {swap.impact.outdoorMinSaved > 0 ? ` (−${swap.impact.outdoorMinSaved} min)` : ""}
-              </span>
+              </PillBadge>
             )}
             {swap.impact.moneySavedInr > 0 && (
-              <span className="rounded-md bg-amber-900/10 px-2 py-0.5 font-semibold text-amber-950">
-                Saves ₹{swap.impact.moneySavedInr}/day
-              </span>
+              <PillBadge tone="success">Saves ₹{swap.impact.moneySavedInr}/day</PillBadge>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={() => setShowMath((s) => !s)}
             aria-expanded={showMath}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-emerald-600 hover:text-emerald-900"
           >
-            <Info className="h-3.5 w-3.5" />
-            How we calculate
-            {showMath ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-          </button>
+            <Info className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>How we calculate</span>
+            {showMath ? (
+              <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.75} />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} />
+            )}
+          </Button>
 
-          <button
+          <Button
             type="button"
             role="switch"
             aria-checked={active}
+            variant={active ? "primary" : "secondary"}
+            size="sm"
             onClick={onToggle}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-              active
-                ? "bg-emerald-800 text-white shadow-sm hover:bg-emerald-900"
-                : "border border-emerald-700 bg-white text-emerald-900 hover:bg-emerald-50"
-            }`}
           >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {active ? "Swap Active" : "Try This Swap"}
-          </button>
+            <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
+            <span>{active ? "Swap Active" : "Try This Swap"}</span>
+          </Button>
         </div>
       </div>
 
       {showMath && (
-        <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700">
-          <p className="font-semibold text-slate-900">Deterministic Impact Formula</p>
-          <p className="font-mono text-[11px] leading-relaxed text-slate-800">
-            {swap.impact.method}
-          </p>
+        <div className="mt-3.5 space-y-2.5 rounded-tile border border-border bg-surface p-4 text-xs text-ink-secondary">
+          <p className="font-semibold text-ink">Deterministic Impact Formula</p>
+          <p className="tabular-nums leading-relaxed text-ink">{swap.impact.method}</p>
           <div className="flex flex-wrap gap-1.5">
             {swap.impact.constantsUsed.map((c) => (
               <span
                 key={c}
-                className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-700"
+                className="tabular-nums rounded-md border border-border bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary"
               >
                 {c}
               </span>
             ))}
           </div>
-          <p className="text-[11px] text-slate-600">
-            <strong>Sources:</strong> {swap.impact.source}
+          <p>
+            <strong className="font-semibold text-ink">Sources:</strong> {swap.impact.source}
           </p>
-          <p className="text-[11px] italic text-slate-500">
-            <strong>Sensitivity note:</strong> {swap.impact.sensitivityNote}
+          <p>
+            <strong className="font-semibold text-ink">Sensitivity note:</strong>{" "}
+            {swap.impact.sensitivityNote}
           </p>
         </div>
       )}
@@ -135,15 +135,15 @@ function SwapCard({
 
 export function PlanView({ plan, activeSwapIds, onToggleSwap }: PlanViewProps) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {plan.isFallbackPlan && (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+          className="flex items-start gap-2.5 rounded-tile border border-border bg-warning-bg px-4 py-3 text-sm text-warning-text"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
           <div>
-            <strong>Labeled Fallback Plan:</strong>{" "}
+            <strong className="font-semibold">Labeled Fallback Plan:</strong>{" "}
             {plan.fallbackNotice ||
               "Live LLM was unreachable, so a deterministic fallback plan grounded in live AQI is shown."}
           </div>
@@ -151,55 +151,54 @@ export function PlanView({ plan, activeSwapIds, onToggleSwap }: PlanViewProps) {
       )}
 
       {/* Plan Summary & Provenance */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900">
-            <Cpu className="h-3.5 w-3.5" />
-            {plan.isFallbackPlan
-              ? "Deterministic Fallback Template"
-              : `Live GenAI (${plan.provider}/${plan.model}) · Zod-validated`}
-            {plan.latencyMs ? ` · ${(plan.latencyMs / 1000).toFixed(1)}s` : ""}
-            {plan.repairRetried ? " · auto-repaired" : ""}
-          </span>
-          <span className="font-mono text-[11px] text-slate-500">
+          <PillBadge tone="success">
+            <Cpu className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>
+              {plan.isFallbackPlan
+                ? "Deterministic Fallback Template"
+                : `Live GenAI (${plan.provider}/${plan.model}) · Zod-validated`}
+              {plan.latencyMs ? ` · ${(plan.latencyMs / 1000).toFixed(1)}s` : ""}
+              {plan.repairRetried ? " · auto-repaired" : ""}
+            </span>
+          </PillBadge>
+          <span className="tabular-nums text-xs text-ink-secondary">
             Generated {new Date(plan.generatedAt).toLocaleTimeString()}
           </span>
         </div>
-        <p className="mt-3 text-base font-medium leading-relaxed text-slate-900">{plan.summary}</p>
-        <p className="mt-2 text-xs text-slate-500">{plan.dataCitation}</p>
-      </div>
+        <p className="mt-3.5 text-base font-medium leading-relaxed text-ink">{plan.summary}</p>
+        <p className="mt-2 text-xs text-ink-secondary">{plan.dataCitation}</p>
+      </Card>
 
       {/* 3 Plan Sections */}
-      <div className="space-y-4">
+      <div className="space-y-6">
         {plan.sections.map((section) => (
-          <section
-            key={section.id}
-            aria-label={section.title}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-          >
-            <div className="flex items-start gap-3 border-b border-slate-100 pb-3.5">
-              <div className="rounded-xl bg-emerald-50 p-2">{SECTION_ICONS[section.id]}</div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">{section.title}</h3>
-                <p className="text-xs text-slate-500">{section.subtitle}</p>
-              </div>
-            </div>
+          <Card key={section.id} as="section" aria-label={section.title}>
+            <CardHeader
+              bordered
+              icon={SECTION_ICONS[section.id]}
+              title={section.title}
+              subtitle={section.subtitle}
+            />
 
-            <div className="mt-4 divide-y divide-slate-100">
+            <div className="mt-4 divide-y divide-border">
               {section.items.map((item) => (
-                <article key={item.id} className="py-4 first:pt-0 last:pb-0">
+                <article key={item.id} className="py-4 first:pt-1 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-sm font-bold text-slate-900">{item.title}</h4>
+                    <h4 className="text-sm font-semibold text-ink">{item.title}</h4>
                     {item.timeWindow && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-medium text-slate-700">
-                        <Clock className="h-3 w-3" />
-                        {item.timeWindow}
-                      </span>
+                      <PillBadge tone="neutral" className="tabular-nums">
+                        <Clock className="h-3 w-3" strokeWidth={1.75} />
+                        <span>{item.timeWindow}</span>
+                      </PillBadge>
                     )}
                   </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{item.action}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    <strong className="font-semibold text-slate-700">Why:</strong> {item.why}
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                    {item.action}
+                  </p>
+                  <p className="mt-1.5 text-xs text-ink-secondary">
+                    <strong className="font-semibold text-ink">Why:</strong> {item.why}
                   </p>
 
                   {item.swaps &&
@@ -214,18 +213,19 @@ export function PlanView({ plan, activeSwapIds, onToggleSwap }: PlanViewProps) {
                 </article>
               ))}
             </div>
-          </section>
+          </Card>
         ))}
       </div>
 
       {/* Mandatory Medical Safety Disclaimer */}
       <div
         role="note"
-        className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600"
+        className="flex items-start gap-2.5 rounded-card border border-border bg-surface px-5 py-4 text-xs text-ink-secondary shadow-card"
       >
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary" strokeWidth={1.75} />
         <p>
-          <strong>Health &amp; Safety Notice:</strong> {plan.disclaimer}
+          <strong className="font-semibold text-ink">Health &amp; Safety Notice:</strong>{" "}
+          {plan.disclaimer}
         </p>
       </div>
     </div>

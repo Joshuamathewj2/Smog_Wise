@@ -2,18 +2,132 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Brand & Navigation */
+  --bg-sidebar: #0B1F2A;
+  --bg-sidebar-hover: #12303F;
+  --color-primary: #0F5132;
+  --color-primary-hover: #0B3D26;
+  --color-primary-ring: rgba(15, 81, 50, 0.30);
+
+  /* Surfaces & Borders */
+  --bg-page: #F4F7F6;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F8FAF9;
+  --bg-row-hover: #F8FAF9;
+  --border-subtle: #E5EAE8;
+
+  /* Text Hierarchy */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+
+  /* AQI Scale — Solid, Soft Card Tint (~8-10%), Badge Bg & Darker Text */
+  --aqi-good: #16A34A;
+  --aqi-good-tint: rgba(22, 163, 74, 0.08);
+  --aqi-good-badge-bg: #DCFCE7;
+  --aqi-good-badge-text: #14532D;
+
+  --aqi-moderate: #F5C242;
+  --aqi-moderate-tint: rgba(245, 194, 66, 0.10);
+  --aqi-moderate-badge-bg: #FEF3C7;
+  --aqi-moderate-badge-text: #78350F;
+
+  --aqi-sensitive: #F59A3C;
+  --aqi-sensitive-tint: rgba(245, 154, 60, 0.10);
+  --aqi-sensitive-badge-bg: #FFEDD5;
+  --aqi-sensitive-badge-text: #9A3412;
+
+  --aqi-unhealthy: #EF5B4D;
+  --aqi-unhealthy-tint: rgba(239, 91, 77, 0.09);
+  --aqi-unhealthy-badge-bg: #FEE2E2;
+  --aqi-unhealthy-badge-text: #991B1B;
+
+  --aqi-very-unhealthy: #A855F7;
+  --aqi-very-unhealthy-tint: rgba(168, 85, 247, 0.08);
+  --aqi-very-unhealthy-badge-bg: #F3E8FF;
+  --aqi-very-unhealthy-badge-text: #581C87;
+
+  --aqi-hazardous: #B91C3C;
+  --aqi-hazardous-tint: rgba(185, 28, 60, 0.09);
+  --aqi-hazardous-badge-bg: #FDE4E8;
+  --aqi-hazardous-badge-text: #881337;
+
+  /* Status & Highlights */
+  --success-bg: #E3F6E8;
+  --success-text: #166534;
+  --alert-text: #B91C1C;
+  --alert-bg: #FEF2F2;
+  --warning-bg: #FEF3C7;
+  --warning-text: #92400E;
+
+  /* Shape & Depth */
+  --radius-card: 16px;
+  --radius-tile: 12px;
+  --radius-control: 11px;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
   }
 
   :focus-visible {
-    outline: 2px solid #047857;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 }
 
-.smog-grid-bg {
-  background-image: radial-gradient(rgba(16, 85, 60, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      #EDF2F0 25%,
+      #F6F9F8 50%,
+      #EDF2F0 75%
+    );
+    background-size: 200% 100%;
+    animation: smogwise-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes smogwise-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .skeleton-shimmer {
+    animation: none;
+    background: #EDF2F0;
+  }
 }
