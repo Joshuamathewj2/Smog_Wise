@@ -3,7 +3,7 @@
 > **AQI apps show a number. SmogWise shows a personalized daily plan — and proves what each choice is worth.**
 
 - **Live Web App**: [https://smog-wise-i7tc.vercel.app](https://smog-wise-i7tc.vercel.app)
-- **Product Demo Video (1080p)**: [https://www.youtube.com/watch?v=H6cFMy5xom0](https://www.youtube.com/watch?v=H6cFMy5xom0)
+- **Product Demo Video (1080p)**: [https://www.youtube.com/watch?v=8rYle8I_zoc](https://www.youtube.com/watch?v=8rYle8I_zoc)
 - **Repository**: [https://github.com/Joshuamathewj2/Smog_Wise](https://github.com/Joshuamathewj2/Smog_Wise)
 
 SmogWise is a privacy-first urban air-quality co-pilot built with **Next.js 14**, **TypeScript**, **Tailwind CSS**, **Zod**, and the **Vercel AI SDK**. It combines live hyperlocal air-quality forecasts (zero-key **Open-Meteo Air Quality API**) with a **60-second browser-local family profile** to synthesize a structured 3-part daily smog plan — paired with a unit-tested **Deterministic Impact Engine** that computes exact CO₂ saved, PM2.5 exposure avoided, and net ₹ saved for every habit swap without ever letting an LLM invent numbers.
